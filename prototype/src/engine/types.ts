@@ -3,6 +3,17 @@ export type Status = 'ready' | 'confirm' | 'guiding' | 'paused' | 'arrived'
 
 export type HapticId = 'left' | 'right' | 'obstacle' | 'arrived' | 'floor'
 
+export type Point = [x: number, y: number]
+
+/** The presenter's view of where the user really is. THEIA's phone screen never shows it. */
+export interface MapState {
+  floor: 1 | 2
+  user: Point
+  /** True when THEIA does not know the position, even though the presenter does. */
+  uncertain?: boolean
+  route?: Point[]
+}
+
 /** Something the user can do on the phone, by button or by saying it. */
 export interface Choice {
   label: string
@@ -24,6 +35,7 @@ export interface Step {
   /** What THEIA says aloud when the step starts. */
   speech: string
   haptic?: HapticId
+  map?: MapState
   choices: Choice[]
   events?: SimEvent[]
   assumptions: string[]

@@ -220,6 +220,11 @@ main {
   animation-duration: 700ms;
 }
 
+/* Three pulses, one every 1.5 seconds, so the cue ends within 5 seconds. */
+.pulse-recurring {
+  animation-duration: 1500ms;
+}
+
 @keyframes pulse {
   50% {
     transform: scaleY(1.4);
@@ -262,6 +267,18 @@ main {
 .screen button:hover {
   text-decoration: underline;
   text-underline-offset: 0.25em;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6em;
+}
+
+.actions .primary,
+/* A secondary button left alone on its row fills it. */
+.actions .secondary:last-child:nth-child(even) {
+  grid-column: 1 / -1;
 }
 
 .controls label {
@@ -318,6 +335,25 @@ main {
   color: var(--white);
 }
 
+summary {
+  min-height: 2rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.map {
+  width: 100%;
+  height: auto;
+  max-height: 14rem;
+  border: 1px solid var(--black);
+  border-radius: var(--field-radius);
+}
+
+.map text {
+  font-size: 10px;
+  fill: var(--black);
+}
+
 .events,
 .toggle {
   display: flex;
@@ -368,6 +404,11 @@ main {
   margin-block: var(--field-radius);
 }
 
+.story {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
 .assumptions {
   display: grid;
   gap: 1rem;
@@ -400,6 +441,47 @@ main {
 
 .statement {
   font-weight: 550;
+}
+
+/* Short windows: tighten the phone so the actions stay in view. */
+@media (max-height: 780px) {
+  .tactile {
+    min-height: 52px;
+    padding: 6px;
+  }
+
+  .screen-body {
+    gap: 0.5em;
+    padding-top: 0.6em;
+  }
+
+  .screen h2 {
+    font-size: 1.45em;
+  }
+
+  .detail {
+    font-size: 1em;
+  }
+
+  .caption {
+    padding: 0.4em 0.75em;
+    font-size: 0.92em;
+  }
+
+  .controls,
+  .actions {
+    gap: 0.4em;
+  }
+
+  .screen button {
+    min-height: 2.9em;
+    line-height: 1.2;
+  }
+
+  .screen .primary {
+    min-height: 3.2em;
+    font-size: 1.05em;
+  }
 }
 
 @media (max-width: 1150px) {

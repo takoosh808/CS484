@@ -1,6 +1,6 @@
 import type { Action, LogEntry, Scenario, SessionState, Step } from './types.ts'
 
-const REPEAT_PHRASES = ['repeat', 'say that again']
+export const REPEAT_PHRASES = ['repeat', 'say that again']
 
 export const normalize = (text: string) =>
   text.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim()

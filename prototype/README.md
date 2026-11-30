@@ -37,6 +37,21 @@ Stop `npm start` before running `npm run dev`, because both use port 3001.
 - **Simulation controls:** choose a scenario, make events happen, turn spoken output off, or reset the demo. Reset also restores the test user's settings.
 - **Assumptions:** shows what the current step assumes, or the full list.
 
+## What you can demonstrate
+
+Choose events under **Make something happen** to move the story forward.
+
+| Case | How to show it |
+|------|----------------|
+| Slide path | Main entrance, Room 114, confirm, start, then the corner, turn, and door events |
+| Unclear destination | Choose **Room fourteen** |
+| Missed turn | At **Turn left now**, choose **Stevie misses the turn** |
+| Lost location | On any walking step, choose **Location becomes uncertain** |
+| No usable route | When confirming the classroom, choose **No usable route can be found** |
+| Floor change | Choose **Room 214**, then elevator or stairs |
+
+Help requests are not built yet. The app says that no one has been contacted.
+
 ## Layout
 
 | Folder | Contents |

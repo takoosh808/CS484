@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Action, LogEntry, Scenario, Step } from '../engine/types.ts'
 import { speechAvailable } from '../speech.ts'
+import { FloorPlan } from './FloorPlan.tsx'
 
 const actors: Record<LogEntry['actor'], string> = { user: 'User', theia: 'THEIA', simulation: 'Simulation' }
 
@@ -39,13 +40,18 @@ export function PresenterPanel(props: Props) {
         ))}
       </select>
 
-      <h3>Before THEIA (as-is)</h3>
-      <p>
-        {scenario.asIs.user}. Goal: {scenario.asIs.goal}.
-      </p>
-      {scenario.asIs.story.map((line) => (
-        <p key={line}>{line}</p>
-      ))}
+      {/* Open when a scenario begins, then folds away so the controls stay in view. */}
+      <details key={scenario.id} open={step === scenario.steps[scenario.start]}>
+        <summary>Before THEIA (as-is)</summary>
+        <p>
+          {scenario.asIs.user}. Goal: {scenario.asIs.goal}.
+        </p>
+        <ol className="story">
+          {scenario.asIs.story.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ol>
+      </details>
 
       <h3>Make something happen</h3>
       {step.events?.length ? (
@@ -63,6 +69,8 @@ export function PresenterPanel(props: Props) {
       ) : (
         <p className="note">Nothing to simulate here. Use the phone to continue.</p>
       )}
+
+      {step.map && <FloorPlan map={step.map} />}
 
       <label className="check">
         <input

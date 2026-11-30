@@ -24,6 +24,13 @@ interface Props {
 export function PhoneScreen({ step, utterance, preferences, speechOn, focusToken, onAction }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
 
+  const screen = useRef<HTMLElement>(null)
+
+  // A new step starts at the top of the phone screen.
+  useEffect(() => {
+    if (screen.current) screen.current.scrollTop = 0
+  }, [step])
+
   useEffect(() => {
     if (focusToken > 0) heading.current?.focus()
   }, [focusToken])
@@ -37,7 +44,7 @@ export function PhoneScreen({ step, utterance, preferences, speechOn, focusToken
 
   return (
     <div className="phone" id="phone" tabIndex={-1}>
-      <section className="screen" aria-label="THEIA phone app" style={{ fontSize: `${preferences.textScale}rem` }}>
+      <section ref={screen} className="screen" aria-label="THEIA phone app" style={{ fontSize: `${preferences.textScale}rem` }}>
         <div className={`tactile tactile-${step.status}`}>
           <p>{statusLabels[step.status]}</p>
         </div>
@@ -60,7 +67,9 @@ export function PhoneScreen({ step, utterance, preferences, speechOn, focusToken
         </div>
 
         <div className="controls">
-          {step.choices.map((choice, index) => (
+          {/* The first choice gets a full row. The rest share rows to keep every action in view. */}
+          <div className="actions">
+            {step.choices.map((choice, index) => (
             <button
               key={`${choice.label}-${choice.to}`}
               type="button"
@@ -70,9 +79,10 @@ export function PhoneScreen({ step, utterance, preferences, speechOn, focusToken
               {choice.label}
             </button>
           ))}
-          <button type="button" className="secondary" onClick={() => onAction({ type: 'repeat' })}>
-            Repeat
-          </button>
+            <button type="button" className="secondary" onClick={() => onAction({ type: 'repeat' })}>
+              Repeat
+            </button>
+          </div>
           <form onSubmit={say}>
             <label htmlFor="command">Type what you would say</label>
             <div className="command-row">
