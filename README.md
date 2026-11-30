@@ -5,7 +5,7 @@
 
 **Team:** Ubuntu Bros
 
-**Project Status:** Phase I — Requirements Engineering and Mock-up Prototype
+**Project Status:** Phase II — Requirements Modeling and Simulated Prototype
 
 ## Overview
 
@@ -13,9 +13,18 @@
 
 The application aims to provide accessible navigation assistance through voice instructions, audio feedback, vibration cues, and an interface designed for users with limited or no vision.
 
-This repository contains the requirements engineering documentation, project planning materials, usage scenarios, and prototype developed as part of the Cpt S 484 Software Requirements course at Washington State University.
+This repository contains the requirements engineering documentation, project planning materials, usage scenarios, and prototype work developed as part of the Cpt S 484 Software Requirements course at Washington State University.
 
-> **Note:** Phase I focuses on requirements analysis, documentation, and developing a mock-up prototype. A fully functioning navigation application is outside the scope of this phase.
+> **Note:** Phase II refines the requirements with goal-oriented and object-oriented models and develops a simulated prototype. A real-world indoor navigation application is outside the scope of this project.
+
+## What's New in Phase II
+
+- **Vision Document:** Separates the long-term product vision from the first prototype release.
+- **Revised WRS:** Adds KAOS goal, responsibility, obstacle, and object models, functional requirements FR-9 to FR-15, non-functional requirements NFR-7 to NFR-13, and demonstration tests T01 to T08.
+- **Process Modeling:** Describes the team's requirements engineering process with an IDEF0 diagram.
+- **Revised Project Plan:** Updates scope, roles, risks, and milestones for Phase II.
+- **Safety Decisions:** Suspends turn-by-turn guidance when location is uncertain, requires consent before sharing information, and clearly labels simulated events.
+- **Simulated Prototype (in development):** A web application that presents THEIA as a mobile device on a desktop, walks through the AS-IS and TO-BE scenarios, and shows the assumptions behind them.
 
 ## Project Objectives
 
@@ -28,8 +37,8 @@ Our project objectives include:
 3. Develop functional and non-functional requirements for the proposed application.
 4. Design an accessible user interface that prioritizes non-visual interactions.
 5. Create realistic usage scenarios demonstrating how THEIA could assist users.
-6. Develop a mock-up prototype illustrating the application's intended functionality.
-7. Document design decisions, requirements traceability, and project progress.
+6. Develop a simulated prototype illustrating the application's intended functionality.
+7. Document design decisions, assumptions, requirements traceability, and project progress.
 
 ## Proposed Features
 
@@ -37,36 +46,46 @@ Our project objectives include:
 
 - Allow users to select and confirm indoor destinations.
 - Provide spoken turn-by-turn navigation instructions.
-- Allow users to repeat, pause, or cancel instructions.
+- Allow users to repeat instructions or stop guidance.
+- Offer an elevator or stairs choice for routes between floors.
 - Communicate navigation status through audio feedback.
 
 ### Obstacle Awareness
 
 - Demonstrate warnings for obstacles or blocked pathways.
-- Allow users to pause navigation when a potential obstacle is encountered.
-- Present alternative route options when available.
+- Pause guidance when a hallway is reported as blocked.
+- Offer an alternative route, when one is known, for the user to accept or decline.
 
 ### Voice and Audio Accessibility
 
 - Voice-based navigation instructions.
-- Adjustable instruction volume and frequency.
+- Adjustable volume, instruction repetition, and speech speed.
 - Spoken confirmation of user actions.
 - Compatibility with screen readers as a design goal.
 
 ### Assistance Requests
 
-- Allow users to request assistance from a selected support contact.
+- Allow users to request assistance from a selected support contact after confirming the request.
+- Report whether a request is connecting, connected, or failed.
 - Provide clear feedback when the user's location cannot be determined.
-- Pause navigation when accurate directions cannot be provided.
+- Suspend turn-by-turn instructions when accurate directions cannot be provided.
+
+### Offline Use, Privacy, and Safety
+
+- Use a stored map and route when the network is unavailable, as long as location information remains reliable.
+- Keep location sharing and routine tracking off unless the user turns them on.
+- Let the user cancel a simulated possible-fall alert before any contact is attempted.
+- Clearly label simulated events.
 
 ### Accessible User Interface
 
 - Large, high-contrast text and buttons.
+- Adjustable text size and vibration level.
 - Minimal reliance on visual interaction.
 - Audio and vibration feedback.
 - Simple navigation controls.
 
-**Important:** These features represent proposed functionality explored through the Phase I prototype. They are not currently implemented as a working navigation system.
+**Important:** These are proposed features that the Phase II prototype is intended to simulate. The prototype is still in development, and none of these features work as real navigation, detection, or emergency functions.
 
 ## Use Case Scenarios
 
@@ -74,31 +93,33 @@ The project explores four primary scenarios using AS-IS and TO-BE analysis.
 
 ### Scenario 1: Navigating to a Classroom
 
-**AS-IS:** A visually impaired student attempts to reach a classroom but misses a turn and encounters a wall.
+**AS-IS:** A visually impaired student is unsure when to turn on the way to class, turns too early, and hits a wall.
 
-**TO-BE:** THEIA confirms the selected classroom destination and provides spoken navigation instructions to guide the student.
+**TO-BE:** THEIA confirms the starting point and classroom destination and provides spoken instructions at each route decision. The student can repeat an instruction or stop guidance.
 
 ### Scenario 2: Encountering a Blocked Hallway
 
-**AS-IS:** A user encounters an unexpected obstruction while navigating a building.
+**AS-IS:** A student on a familiar route finds the hallway blocked by a maintenance cart and must ask someone for another way around.
 
-**TO-BE:** THEIA demonstrates how an obstacle warning could be communicated and allows the user to stop or select another route.
+**TO-BE:** THEIA warns the student and pauses guidance. If an alternative route is known, the student can accept or decline it. The blockage information is simulated.
 
 ### Scenario 3: Requesting Assistance
 
 **AS-IS:** A visitor becomes lost inside a building and struggles to describe their location.
 
-**TO-BE:** THEIA recognizes uncertain location information in the simulated scenario, pauses navigation, and demonstrates requesting assistance from a selected contact.
+**TO-BE:** THEIA says the location is uncertain, pauses guidance, and lets the visitor confirm a request to a chosen support contact. It reports whether the request connects.
 
 ### Scenario 4: Adjusting Navigation Settings
 
-**AS-IS:** A user struggles with navigation instructions that are too quiet or delivered too frequently.
+**AS-IS:** A user finds spoken directions too quiet and repeated too often. A caretaker can help, but the user cannot easily check the changes.
 
-**TO-BE:** THEIA provides accessible settings through spoken prompts, allowing the user to preview and confirm adjustments.
+**TO-BE:** THEIA reads the current settings and choices aloud. The user can preview changes, then save or cancel them. Necessary turns and hazard warnings are never removed.
 
-## Phase I Deliverables
+The Phase II WRS also defines demonstration tests T01 to T08, covering floor changes, obstacle warnings, lost location, network loss, fall alert cancellation, failed assistance requests, screen reader use, and routine tracking.
 
-The following deliverables are part of Phase I:
+## Project Deliverables
+
+### Phase I
 
 | Deliverable | Description |
 |-------------|-------------|
@@ -111,11 +132,19 @@ The following deliverables are part of Phase I:
 | Presentation | Recorded presentation explaining scenarios and requirements |
 | AI Usage and Teamwork Report | Documents team contributions and any generative AI assistance |
 
-**Phase I Deadline:** October 18, 2026
+### Phase II
+
+| Deliverable | Description |
+|-------------|-------------|
+| Final Project Plan | Updates the schedule, responsibilities, dependencies, and risk controls |
+| Process Specification | Models the team's requirements engineering process with IDEF0 and KAOS |
+| Vision Document | Describes the product vision, stakeholder needs, boundaries, initial features, and risks |
+| Product WRS | Revises issues, requirements, product models, and traceability |
+| Prototype and Presentation | Demonstrates the scenarios in a running prototype, with a refined user manual |
 
 ## Development Methodology
 
-THEIA follows an iterative requirements engineering process.
+THEIA follows an iterative requirements engineering process. The prototype is built in short agile sprints, each reviewed before the next begins.
 
 ### 1. Planning
 
@@ -130,19 +159,20 @@ THEIA follows an iterative requirements engineering process.
 - Propose resolutions for identified issues.
 - Document reasoning behind design decisions.
 
-### 3. Requirements Specification
+### 3. Requirements Specification and Modeling
 
 - Define project problems and goals.
 - Identify functional and non-functional requirements.
 - Develop requirement specifications.
+- Create goal-oriented and object-oriented models.
 - Create traceability relationships between problems, goals, objectives, and requirements.
 
 ### 4. Prototype Development
 
-- Create interface mock-ups.
-- Demonstrate navigation interactions.
+- Build a simulated mobile interface.
+- Demonstrate navigation interactions and failure cases.
 - Incorporate accessibility considerations.
-- Document expected user interactions.
+- Record assumptions and document expected user interactions.
 
 ### 5. Validation and Review
 
@@ -153,17 +183,19 @@ THEIA follows an iterative requirements engineering process.
 
 ## Technologies and Tools
 
-The following tools are used during Phase I:
+The following tools are used or planned for the project:
 
 | Tool | Purpose |
 |------|---------|
 | Git / GitHub | Version control and collaboration |
 | Microsoft Word | Requirements documentation |
-| Microsoft PowerPoint | Prototype mock-ups and presentation slides |
+| Microsoft PowerPoint | Scenario and presentation slides |
 | Zoom | Presentation recording |
 | Canvas | Course submissions |
-
-Phase I primarily involves documentation and prototype development rather than implementing the full application.
+| KAOS Modeling Editor / Graphviz | Goal-oriented models |
+| React, TypeScript, and Vite | Prototype interface (in development) |
+| Node.js and Express | Local prototype backend with a test user (in development) |
+| Geist Sans | Prototype typeface |
 
 ## Team Members
 
@@ -171,9 +203,9 @@ Phase I primarily involves documentation and prototype development rather than i
 
 | Team Member | Responsibility |
 |-------------|----------------|
-| Jacob Atwood | Project Manager / Team Liaison |
-| Eniola | Requirements Analysis and Traceability |
-| David Acosta Leon | UX and Accessibility Design |
+| Jacob Atwood | Project Manager / Team Liaison and Requirements and Issue Analysis |
+| Eniola Akinola | WRS and Traceability |
+| David Acosta Leon | UX and Prototype |
 | Jaydon Devictoria | Scenarios and Presentation |
 | Travis Takushi | Configuration Management and Documentation |
 
@@ -192,21 +224,21 @@ The proposed interface prioritizes:
 - High-contrast visual elements for users with low vision.
 - Feedback when navigation information is unavailable or uncertain.
 
-The Phase I prototype is intended to demonstrate accessible interactions but has not been validated as a working assistive navigation system.
+The prototype is intended to demonstrate accessible interactions. It runs in a desktop browser, shows vibration as an on-screen cue, and has not been validated with BVI users or as a working assistive navigation system.
 
 ## Safety and Limitations
 
 THEIA is currently an academic prototype.
 
-Phase I does not include:
+The project does not include:
 
 - Real-time indoor positioning.
-- Functional obstacle detection.
+- Functional obstacle or fall detection.
 - Operational emergency communication.
 - Real-world navigation testing.
 - Production-ready navigation capabilities.
 
-The mock-up demonstrates how these interactions could work in a future implementation.
+The prototype simulates how these interactions could work in a future implementation. THEIA is not a certified medical device, makes no claim of HIPAA compliance, and is not a replacement for a cane, guide dog, or human assistance.
 
 The application should not be relied upon for actual navigation or safety assistance in its current state.
 
@@ -215,14 +247,12 @@ The application should not be relied upon for actual navigation or safety assist
 The following work may be explored in subsequent phases:
 
 - Refinement of requirements documentation.
-- Improvement of the user interface prototype.
+- Improvement of the prototype.
 - Further accessibility evaluation.
 - Exploration of indoor positioning technologies.
-- Development of navigation functionality.
+- Development of real navigation functionality.
 - Investigation of obstacle awareness capabilities.
 - User testing with blind and visually impaired individuals.
-
-The immediate Phase II work identified in the project plan includes refining the WRS, user manual, and project management plan.
 
 ## Academic Information
 
