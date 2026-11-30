@@ -1,0 +1,432 @@
+:root {
+  /* The interface uses black and white only. */
+  --black: #000000;
+  --white: #ffffff;
+
+  /*
+    Nested corners are concentric: outer radius = inner radius + the space between
+    the two edges (padding plus border), so the gap stays even around each curve.
+  */
+  --screen-radius: 36px;
+  --screen-gap: 16px;
+  --control-radius: calc(var(--screen-radius) - var(--screen-gap));
+  --bezel: 10px;
+  --frame-line: 2px;
+  --phone-radius: calc(var(--screen-radius) + var(--bezel) + var(--frame-line));
+
+  --field-radius: 8px;
+  --panel-gap: 20px;
+  --panel-line: 2px;
+  --panel-radius: calc(var(--field-radius) + var(--panel-gap) + var(--panel-line));
+
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  line-height: 1.45;
+  color: var(--black);
+  background: var(--white);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.skip {
+  position: absolute;
+  top: -10rem;
+  left: 1rem;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--black);
+  border-radius: var(--field-radius);
+  background: var(--white);
+}
+
+.skip:focus {
+  top: 0.5rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--black);
+  outline-offset: 2px;
+}
+
+.screen :focus-visible {
+  outline-color: var(--white);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
+  padding: 0.75rem 1.5rem;
+}
+
+header h1 {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+header p[role='status'] {
+  margin-left: auto;
+}
+
+main {
+  display: grid;
+  grid-template-columns: 390px minmax(16rem, 26rem) minmax(16rem, 26rem);
+  justify-content: center;
+  align-items: start;
+  gap: 1.25rem;
+  padding: 0 1.5rem 1.5rem;
+}
+
+/* Phone */
+
+.phone {
+  position: sticky;
+  top: 0.75rem;
+  height: clamp(560px, calc(100vh - 5rem), 800px);
+  padding: var(--bezel);
+  border: var(--frame-line) solid var(--black);
+  border-radius: var(--phone-radius);
+  background: var(--white);
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  border-radius: var(--screen-radius);
+  background: var(--black);
+  color: var(--white);
+  color-scheme: dark;
+}
+
+/*
+  Status strip modelled on tactile paving: raised bars mean "keep going",
+  raised domes mean "stop and check". The text label carries the same meaning.
+*/
+.tactile {
+  display: grid;
+  place-items: center;
+  /* Three rows of the 26px dome pattern. */
+  min-height: 78px;
+  margin: var(--screen-gap) var(--screen-gap) 0;
+  padding: 12px;
+  border-radius: var(--control-radius);
+  flex-shrink: 0;
+}
+
+.tactile p {
+  padding: 0.2em 0.9em;
+  border: 2px solid var(--white);
+  border-radius: 999px;
+  background: var(--black);
+  font-weight: 700;
+}
+
+.tactile-guiding {
+  border: 3px solid var(--white);
+  background: repeating-linear-gradient(90deg, var(--white) 0 12px, var(--black) 12px 24px);
+}
+
+.tactile-paused,
+.tactile-confirm {
+  background: radial-gradient(circle, var(--white) 0 7px, var(--black) 8px) 0 0 / 26px 26px;
+}
+
+.tactile-ready {
+  border: 3px solid var(--white);
+}
+
+.tactile-arrived {
+  background: var(--white);
+}
+
+.screen-body {
+  display: grid;
+  gap: 0.9em;
+  padding: 1.25em var(--screen-gap) 0.5em;
+}
+
+.screen h2 {
+  font-size: 1.9em;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.detail {
+  font-size: 1.1em;
+}
+
+.caption {
+  padding: 0.75em 0.9em;
+  border: 2px solid var(--white);
+  border-radius: var(--control-radius);
+}
+
+.caption-name {
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+.haptic {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-size: 0.85em;
+}
+
+.haptic-pulses {
+  display: flex;
+  gap: 5px;
+}
+
+.pulse {
+  width: 12px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--white);
+  animation: pulse 320ms ease-in-out 2 both;
+}
+
+.pulse-long {
+  width: 36px;
+  animation-duration: 700ms;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scaleY(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+
+.controls {
+  display: grid;
+  gap: 0.6em;
+  margin-top: auto;
+  padding: 0.75em var(--screen-gap) var(--screen-gap);
+}
+
+.screen button {
+  min-height: 3.4em;
+  padding: 0.5em 1em;
+  border: 2px solid var(--white);
+  border-radius: var(--control-radius);
+  font-weight: 700;
+}
+
+.screen .primary {
+  min-height: 4.5em;
+  background: var(--white);
+  color: var(--black);
+  font-size: 1.15em;
+}
+
+.screen .secondary {
+  background: var(--black);
+  color: var(--white);
+}
+
+.screen button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.controls label {
+  font-size: 0.85em;
+}
+
+.command-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5em;
+  margin-top: 0.25em;
+}
+
+.command-row input {
+  min-width: 0;
+  padding: 0 0.75em;
+  border: 2px solid var(--white);
+  border-radius: var(--control-radius);
+  background: var(--black);
+}
+
+/* Presenter and assumption panels */
+
+.panel {
+  display: grid;
+  gap: 0.6rem;
+  padding: var(--panel-gap);
+  border: var(--panel-line) solid var(--black);
+  border-radius: var(--panel-radius);
+  background: var(--white);
+  font-size: 0.93rem;
+}
+
+.panel h2 {
+  font-size: 1.1rem;
+}
+
+.panel h3 {
+  margin-top: 0.6rem;
+  font-size: 0.95rem;
+}
+
+.panel button,
+.panel select {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--black);
+  border-radius: var(--field-radius);
+  background: var(--white);
+}
+
+.panel button:hover {
+  background: var(--black);
+  color: var(--white);
+}
+
+.events,
+.toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.toggle button[aria-pressed='true'] {
+  background: var(--black);
+  color: var(--white);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+}
+
+.check input {
+  accent-color: var(--black);
+}
+
+.note {
+  font-size: 0.86rem;
+}
+
+.log {
+  max-height: 14rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.5rem 2rem;
+  overflow-y: auto;
+  border: 1px solid var(--black);
+  border-radius: var(--field-radius);
+}
+
+.log::-webkit-scrollbar {
+  width: 8px;
+}
+
+.log::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--black);
+}
+
+/* Keeps the scrollbar clear of the rounded corners. */
+.log::-webkit-scrollbar-track {
+  margin-block: var(--field-radius);
+}
+
+.assumptions {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assumptions li {
+  padding-left: 0.75rem;
+  border-left: 4px dashed var(--black);
+}
+
+.assumptions li:has(.kind-simulated) {
+  border-left-style: solid;
+}
+
+.assumptions li:has(.kind-team) {
+  border-left: 6px double var(--black);
+}
+
+.kind {
+  font-weight: 700;
+}
+
+.kind span {
+  margin-left: 0.4rem;
+  font-weight: 400;
+}
+
+.statement {
+  font-weight: 550;
+}
+
+@media (max-width: 1150px) {
+  main {
+    grid-template-columns: 390px minmax(16rem, 30rem);
+  }
+
+  main > .panel:last-child {
+    grid-column: 2;
+  }
+
+  .phone {
+    grid-row: span 2;
+  }
+}
+
+@media (max-width: 760px) {
+  main {
+    grid-template-columns: minmax(0, 390px);
+  }
+
+  main > .panel:last-child {
+    grid-column: 1;
+  }
+
+  .phone {
+    position: static;
+    grid-row: auto;
+  }
+}

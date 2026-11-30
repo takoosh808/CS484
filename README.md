@@ -24,7 +24,7 @@ This repository contains the requirements engineering documentation, project pla
 - **Process Modeling:** Describes the team's requirements engineering process with an IDEF0 diagram.
 - **Revised Project Plan:** Updates scope, roles, risks, and milestones for Phase II.
 - **Safety Decisions:** Suspends turn-by-turn guidance when location is uncertain, requires consent before sharing information, and clearly labels simulated events.
-- **Simulated Prototype (in development):** A web application that presents THEIA as a mobile device on a desktop, walks through the AS-IS and TO-BE scenarios, and shows the assumptions behind them.
+- **Simulated Prototype (in development):** A web application that presents THEIA as a mobile device on a desktop. The foundation is in place: a phone simulator, presenter controls, an assumptions view, a local test user, and a short sample flow. The AS-IS and TO-BE scenarios are being added to it. See [prototype/README.md](prototype/README.md) to run it.
 
 ## Project Objectives
 
