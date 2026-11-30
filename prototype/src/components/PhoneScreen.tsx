@@ -13,6 +13,7 @@ const statusLabels: Record<Status, string> = {
 
 interface Props {
   step: Step
+  stepId: string
   utterance: Utterance
   preferences: Preferences
   speechOn: boolean
@@ -21,15 +22,36 @@ interface Props {
   onAction: (action: Action) => void
 }
 
-export function PhoneScreen({ step, utterance, preferences, speechOn, focusToken, onAction }: Props) {
+export function PhoneScreen({ step, stepId, utterance, preferences, speechOn, focusToken, onAction }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
 
-  const screen = useRef<HTMLElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+
+  // Choices sit side by side. Cancel and stop go on their own rows underneath.
+  const choices = step.choices.map((choice, index) => ({ choice, index }))
+  const options = choices.filter(({ choice }) => !choice.exit)
+  const exits = choices.filter(({ choice }) => choice.exit)
+  const first = options.length ? options[0] : exits[0]
+  const primary = (
+    choices.find(({ choice }) => choice.primary) ?? (first?.choice.primary === false ? undefined : first)
+  )?.choice
+  const threeAcross = options.length === 3 && options.every(({ choice }) => choice.label.length <= 9)
+
+  const button = ({ choice, index }: (typeof choices)[number]) => (
+    <button
+      key={`${choice.label}-${choice.to}`}
+      type="button"
+      className={choice === primary ? 'primary' : 'secondary'}
+      onClick={() => onAction({ type: 'choose', index })}
+    >
+      {choice.label}
+    </button>
+  )
 
   // A new step starts at the top of the phone screen.
   useEffect(() => {
-    if (screen.current) screen.current.scrollTop = 0
-  }, [step])
+    if (body.current) body.current.scrollTop = 0
+  }, [stepId])
 
   useEffect(() => {
     if (focusToken > 0) heading.current?.focus()
@@ -44,12 +66,17 @@ export function PhoneScreen({ step, utterance, preferences, speechOn, focusToken
 
   return (
     <div className="phone" id="phone" tabIndex={-1}>
-      <section ref={screen} className="screen" aria-label="THEIA phone app" style={{ fontSize: `${preferences.textScale}rem` }}>
+      <section
+        // Screens with many buttons or enlarged text use tighter spacing.
+        className={`screen ${step.choices.length >= 4 || preferences.textScale > 1 ? 'dense' : ''}`}
+        aria-label="THEIA phone app"
+        style={{ fontSize: `${preferences.textScale}rem` }}
+      >
         <div className={`tactile tactile-${step.status}`}>
           <p>{statusLabels[step.status]}</p>
         </div>
 
-        <div className="screen-body">
+        <div className="screen-body" ref={body}>
           <h2 ref={heading} tabIndex={-1}>
             {step.title}
           </h2>
@@ -62,27 +89,18 @@ export function PhoneScreen({ step, utterance, preferences, speechOn, focusToken
           </div>
 
           {utterance.haptic && (
-            <HapticCue key={utterance.id} id={utterance.haptic} enabled={preferences.vibration !== 'off'} />
+            <HapticCue key={utterance.id} id={utterance.haptic} level={preferences.vibration} />
           )}
         </div>
 
         <div className="controls">
-          {/* The first choice gets a full row. The rest share rows to keep every action in view. */}
-          <div className="actions">
-            {step.choices.map((choice, index) => (
-            <button
-              key={`${choice.label}-${choice.to}`}
-              type="button"
-              className={index === 0 ? 'primary' : 'secondary'}
-              onClick={() => onAction({ type: 'choose', index })}
-            >
-              {choice.label}
-            </button>
-          ))}
-            <button type="button" className="secondary" onClick={() => onAction({ type: 'repeat' })}>
-              Repeat
-            </button>
-          </div>
+          {options.length > 0 && (
+            <div className={`options ${threeAcross ? 'three' : ''}`}>{options.map(button)}</div>
+          )}
+          {exits.map(button)}
+          <button type="button" className="secondary" onClick={() => onAction({ type: 'repeat' })}>
+            Repeat
+          </button>
           <form onSubmit={say}>
             <label htmlFor="command">Type what you would say</label>
             <div className="command-row">

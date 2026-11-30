@@ -9,6 +9,7 @@ interface Props {
   scenarios: Scenario[]
   scenario: Scenario
   step: Step
+  atStart: boolean
   log: LogEntry[]
   speechOn: boolean
   onSelect: (id: string) => void
@@ -41,7 +42,7 @@ export function PresenterPanel(props: Props) {
       </select>
 
       {/* Open when a scenario begins, then folds away so the controls stay in view. */}
-      <details key={scenario.id} open={step === scenario.steps[scenario.start]}>
+      <details key={scenario.id} open={props.atStart}>
         <summary>Before THEIA (as-is)</summary>
         <p>
           {scenario.asIs.user}. Goal: {scenario.asIs.goal}.

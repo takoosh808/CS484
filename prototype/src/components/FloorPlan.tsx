@@ -3,22 +3,24 @@ import type { MapState, Point } from '../engine/types.ts'
 
 const path = (points: Point[]) => points.map(([x, y]) => `${x},${y}`).join(' ')
 
-function describe({ floor, uncertain, route }: MapState) {
+function describe({ floor, uncertain, route, blocked }: MapState) {
   const where = uncertain ? 'THEIA does not know where the user is' : 'The user is marked with a dot'
-  return `Floor ${floor} of the fictional building. ${where}.${route ? ' The planned route is dashed.' : ''}`
+  const cart = blocked ? ' A cart blocks one hallway.' : ''
+  return `Floor ${floor} of the fictional building. ${where}.${route ? ' The planned route is dashed.' : ''}${cart}`
 }
 
 export function FloorPlan({ map }: { map: MapState }) {
   const [x, y] = map.user
+  const halls = [...corridors[map.floor], ...(map.extraCorridors ?? [])]
   return (
     <>
       <h3>Floor plan: floor {map.floor}</h3>
       <svg className="map" viewBox="0 0 330 220" role="img" aria-label={describe(map)}>
         {/* Black wide line under a white one draws each corridor's two walls. */}
-        {corridors[map.floor].map((line) => (
+        {halls.map((line) => (
           <polyline key={`wall-${path(line)}`} points={path(line)} fill="none" stroke="#000" strokeWidth="24" strokeLinecap="square" />
         ))}
-        {corridors[map.floor].map((line) => (
+        {halls.map((line) => (
           <polyline key={`hall-${path(line)}`} points={path(line)} fill="none" stroke="#fff" strokeWidth="21" strokeLinecap="square" />
         ))}
         {rooms[map.floor].map((room) => (
@@ -30,6 +32,14 @@ export function FloorPlan({ map }: { map: MapState }) {
           </g>
         ))}
         {map.route && <polyline points={path(map.route)} fill="none" stroke="#000" strokeWidth="2.5" strokeDasharray="6 4" />}
+        {map.blocked && (
+          <g>
+            <rect x={map.blocked[0] - 8} y={map.blocked[1] - 10} width="16" height="20" fill="#000" />
+            <text x={map.blocked[0]} y={map.blocked[1] + 24} textAnchor="middle">
+              Cart
+            </text>
+          </g>
+        )}
         {map.uncertain ? (
           <g>
             <circle cx={x} cy={y} r="13" fill="#fff" stroke="#000" strokeWidth="2" strokeDasharray="4 3" />

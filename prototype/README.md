@@ -39,18 +39,53 @@ Stop `npm start` before running `npm run dev`, because both use port 3001.
 
 ## What you can demonstrate
 
-Choose events under **Make something happen** to move the story forward.
+Pick a scenario, then choose events under **Make something happen** to move the story forward.
+
+### 1. Classroom trip
+
+The main entrance is on floor 0. Room 40 is on floor 0, Room 140 on floor 1, and Room 240 on floor 2.
 
 | Case | How to show it |
 |------|----------------|
-| Slide path | Main entrance, Room 114, confirm, start, then the corner, turn, and door events |
-| Unclear destination | Choose **Room fourteen** |
-| Missed turn | At **Turn left now**, choose **Stevie misses the turn** |
-| Lost location | On any walking step, choose **Location becomes uncertain** |
-| No usable route | When confirming the classroom, choose **No usable route can be found** |
-| Floor change | Choose **Room 214**, then elevator or stairs |
+| Slide path | Main entrance, Room 40, **Yes, correct**, start, then the corner, turn, and door events |
+| Unclear destination | Choose **Room 4** |
+| Missed turn | On the way to Room 40, at **Turn left now**, choose **Stevie misses the turn** |
+| Lost location | On any walking or riding step, choose **Location becomes uncertain** |
+| No usable route | When confirming the room, choose **No usable route can be found** |
+| Multiple floors | Choose Room 140 or Room 240, then elevator or stairs |
+| Floor choice | In the elevator or on the stair landing, choose floor 0, 1, or 2 |
+| Different floor | Choose a floor other than the destination's, then pick that floor's room or continue to the original floor |
 
-Help requests are not built yet. The app says that no one has been contacted.
+### 2. Blocked hallway
+
+| Case | How to show it |
+|------|----------------|
+| Accept another route | Start, report the blockage with a known route, then **Use that route** and follow the events |
+| Hear the warning again | At the warning, choose **Repeat** |
+| Decline the route | Choose **No thanks** |
+| No other route | Report the blockage with no other route |
+
+### 3. Lost visitor
+
+| Case | How to show it |
+|------|----------------|
+| Connected | **Get help**, **Jordan**, **Confirm request**, then the event **Jordan answers** |
+| Cannot connect | Choose **Jordan cannot be reached**, then try the other contact or cancel |
+| Share location | Choose **Confirm + share** |
+| Wrong contact | Choose **Change contact** before confirming |
+| Cancel | Cancel before confirming, or cancel while connecting, and compare the messages |
+
+### 4. Guidance settings
+
+| Case | How to show it |
+|------|----------------|
+| Slide path | **Settings**, **Change settings**, **Louder**, **Fewer repeats**, **Preview changes**, **Save changes** |
+| Cancel | Cancel before saving; the previous settings remain |
+| Not understood | Type an unknown word while adjusting |
+| Caretaker helps | Use the caretaker event; the user still has to approve |
+| Save fails | Preview, stop the server, then choose **Save changes** |
+
+Help requests are simulated. Nothing is sent, and the contacts are fictional. At 150 percent text on a short window, you may need to scroll the message area on the phone.
 
 ## Layout
 

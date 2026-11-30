@@ -1,11 +1,12 @@
 import { haptics } from '../data/haptics.ts'
+import type { Preferences } from '../data/user.ts'
 import type { HapticId } from '../engine/types.ts'
 
-export function HapticCue({ id, enabled }: { id: HapticId; enabled: boolean }) {
+export function HapticCue({ id, level }: { id: HapticId; level: Preferences['vibration'] }) {
   const { meaning, pattern, pulses, repeats } = haptics[id]
   return (
     <div className="haptic">
-      <span className="haptic-pulses" aria-hidden="true">
+      <span className={`haptic-pulses haptic-${level}`} aria-hidden="true">
         {pulses.map((length, i) => (
           <span
             key={i}
@@ -15,7 +16,7 @@ export function HapticCue({ id, enabled }: { id: HapticId; enabled: boolean }) {
         ))}
       </span>
       <p>
-        {enabled ? 'Vibration (simulated): ' : 'Vibration is off. Would have been: '}
+        {level === 'off' ? 'Vibration is off. Would have been: ' : `Vibration (simulated, ${level}): `}
         {pattern.toLowerCase()}, meaning “{meaning.toLowerCase()}”.
       </p>
     </div>

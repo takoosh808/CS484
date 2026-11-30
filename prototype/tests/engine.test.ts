@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { assumptionById, assumptions } from '../src/data/assumptions.ts'
 import { scenarios } from '../src/data/scenarios/index.ts'
-import { createSession, transition } from '../src/engine/engine.ts'
-import type { Scenario } from '../src/engine/types.ts'
+import { createSession, getStep, transition } from '../src/engine/engine.ts'
+import type { Scenario, Step } from '../src/engine/types.ts'
 import { validateScenario } from '../src/engine/validate.ts'
 
 const tiny: Scenario = {
@@ -41,13 +41,15 @@ describe('scenario data', () => {
 
   it('uses each assumption id once, and every assumption is shown by some step', () => {
     expect(assumptionById.size).toBe(assumptions.length)
-    const used = new Set(scenarios.flatMap((s) => Object.values(s.steps).flatMap((step) => step.assumptions)))
+    const used = new Set(
+      scenarios.flatMap((s) => Object.keys(s.steps).flatMap((id) => getStep(s, id).assumptions)),
+    )
     expect(assumptions.filter((a) => !used.has(a.id)).map((a) => a.id)).toEqual([])
   })
 
   it('reports a phrase that could mean two things', () => {
     const broken = structuredClone(tiny)
-    broken.steps.a.choices.push({ label: 'Other', to: 'b', say: ['Next!'] })
+    ;(broken.steps.a as Step).choices.push({ label: 'Other', to: 'b', say: ['Next!'] })
     expect(validateScenario(broken, ids)).toContain('step "a" uses the phrase "next" twice')
   })
 })

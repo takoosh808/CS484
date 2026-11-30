@@ -20,7 +20,7 @@ export const defaultUser = (): User => ({
   id: 'test-user',
   name: 'Test user',
   preferences: {
-    volume: 0.8,
+    volume: 0.6,
     speechRate: 1,
     repetition: 'standard',
     vibration: 'high',
