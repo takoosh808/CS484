@@ -2,24 +2,45 @@
 
 A desktop simulation of THEIA as a mobile app. Positioning, vibration, and every event are simulated. Do not use it to navigate.
 
+## Documents
+
+| Document | For |
+|----------|-----|
+| [User manual](docs/user-manual.md) | Using the phone |
+| [Demo script](docs/demo-script.md) | Presenting the prototype |
+| [Requirement coverage](docs/requirements-coverage.md) | What is built, simulated, or different |
+| [Traceability](docs/traceability.md) | Problems, goals, requirements, scenarios, and tests |
+| [Accessibility review](docs/accessibility-review.md) | What was checked, found, and not checked |
+| [T07 screen reader check](docs/T07-screen-reader-check.md) | The manual test and its result |
+| [Response times](docs/NFR-13-latency.md) | NFR-13 measurements |
+| [WRS alignment](docs/wrs-alignment.md) | How the prototype follows WRS 2.0, and issues to fix in the WRS |
+
 ## Requirements
 
-- Node.js 22.18 or newer
+- [Git](https://git-scm.com/)
+- Node.js 22.18 or newer (check with `node --version`)
 - A current version of Chrome or Edge
 
 ## Run it
 
-From this folder:
+The first time, get the code and install what it needs. This step needs an internet connection.
 
 ```
+git clone --branch prototype https://github.com/takoosh808/CS484.git
+cd CS484/prototype
 npm install
+```
+
+Then, each time, from the `prototype` folder:
+
+```
 npm run build
 npm start
 ```
 
-Then open http://127.0.0.1:3001. Only `npm install` needs an internet connection.
+Open http://127.0.0.1:3001. Press Ctrl+C in the terminal to stop the server. The app then runs without internet, except optional voice input, which may need it.
 
-Browsers may stay silent until you click or type on the page. If you miss the first message, select **Repeat**.
+THEIA's voice starts **off**, so a screen reader can announce messages. To hear THEIA, turn on **Spoken output** in Simulation controls, then select **Repeat**.
 
 ## Develop
 
@@ -28,13 +49,23 @@ Browsers may stay silent until you click or type on the page. If you miss the fi
 | `npm run dev` | Runs the server and a reloading app at http://127.0.0.1:5173 |
 | `npm test` | Runs the automated tests |
 | `npm run typecheck` | Checks TypeScript types |
+| `npm run trace` | Rewrites [docs/traceability.md](docs/traceability.md) after requirements or scenarios change |
 
 Stop `npm start` before running `npm run dev`, because both use port 3001.
+
+## If it does not start
+
+| Problem | What to do |
+|---------|------------|
+| `EADDRINUSE` or "address already in use" | The app is probably already running. Use that window, or stop it with Ctrl+C. To use another port for `npm start`: in PowerShell, `$env:PORT=3002; npm start`; in Git Bash, `PORT=3002 npm start`. Then open that port |
+| `npm run dev` fails on port 3001 | Stop whatever is using it. The development setup always uses 3001 |
+| The page is blank or out of date | Run `npm run build` again, then reload |
+| Errors during `npm install` | Check your Node.js version and internet connection |
 
 ## Using the simulator
 
 - **Phone:** use the buttons, or type what you would say.
-- **Simulation controls:** choose a scenario, make events happen, turn spoken output off, or reset the demo. Reset also restores the test user's settings.
+- **Simulation controls:** choose a scenario, make events happen, turn spoken output on or off, or reset the demo. Reset also restores the test user's settings and removes saved places and history.
 - **Assumptions:** shows what the current step assumes, or the full list.
 
 ## What you can demonstrate
@@ -99,7 +130,7 @@ Choose a test under **Phase II WRS tests** in the scenario list. The controls pa
 | T04 | Saved route while offline, and its limits | Automated tests |
 | T05 | Cancelling a possible-fall alert sends nothing | Automated tests |
 | T06 | No false delivery message while offline | Automated tests |
-| T07 | Screen reader use | Manual, reported passed: [checklist](docs/T07-screen-reader-check.md) |
+| T07 | Screen reader use | Manual, **retest required**: [checklist](docs/T07-screen-reader-check.md) |
 | T08 | No records while routine tracking is off | Automated tests, including the server |
 
 Sensors, falls, network loss, and the saved map are all simulated. T05 uses a real countdown.
@@ -109,6 +140,11 @@ Sensors, falls, network loss, and the saved map are all simulated. T05 uses a re
 | Feature | How to show it |
 |---------|----------------|
 | Routine suggestions (FR-8) | Choose **Routine suggestions** under **More requirement demos** |
+| Timed suggestion (OP-08) | In that demo, start tracking, import the schedule, choose **Alert at 8:45**, then **The clock reaches 8:45** |
+| Setup, guidance mode, and contacts | Choose **Getting started** under **More requirement demos** |
+| Saved places | On arrival, choose **Save this place**; then plan a trip and choose **Saved places** |
+| Position estimate | Start the classroom trip; **THEIA cannot estimate the position** shows the other case |
+| Last known point (FR-9) | Choose **Location becomes uncertain** on any walking step |
 | Floor-route preference (FR-6) | In settings, open **More settings**, choose **Floor route**, preview, and save. Then plan a trip to Room 140 or 240 |
 | Motion sensing unavailable (FR-10) | In T02 or T05, use a motion sensor event at the start |
 | Spoken reminder (NFR-5) | With standard repeats, wait 10 seconds on a walking step that has no turn |
@@ -137,7 +173,9 @@ Nothing is checked until you ask. Type **sensor status** on the phone to hear th
 2. Select **Talk**, allow microphone access if asked, and say a choice, such as **Main entrance**.
 3. The phone shows what it heard.
 
-To send a help request or delete history by voice, say the command **twice**. A button press or typed command acts at once.
+4. Optional: select **Hands-free listening**. THEIA listens between its messages and acts only on a whole command. Say **stop listening** or select **Pause mic** to pause. Use headphones. It has not been tried with a real microphone.
+
+To send a help request or delete something by voice, say the command **twice**. A button press or typed command acts at once.
 
 Voice input uses the browser's speech recognition. It may send your audio to an online service and need the internet. Typing and buttons work without it.
 
@@ -149,5 +187,6 @@ Voice input uses the browser's speech recognition. It may send your audio to an 
 | `src/data` | Scenarios, assumptions, vibration patterns, and the test user |
 | `src/components` | The phone and the two side panels |
 | `server` | Local backend that saves the test user's preferences and routine history in `data/user.json` |
-| `tests` | Engine, scenario, WRS test, and backend tests |
-| `docs` | Requirement coverage, response-time results, and the T07 checklist |
+| `tests` | Engine, scenario, WRS test, backend, and document consistency tests |
+| `scripts` | Writes the traceability table |
+| `docs` | The documents listed above |

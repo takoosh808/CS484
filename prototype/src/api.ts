@@ -19,6 +19,8 @@ export const savePreferences = (preferences: Preferences) =>
   request('/api/user/preferences', json('PUT', preferences))
 export const recordTrip = (destination: string) =>
   request<{ recorded: boolean; user: User }>('/api/user/trips', json('POST', { destination }))
+export const savePlace = (place: string) => request('/api/user/places', json('POST', { place }))
+export const forgetPlaces = () => request('/api/user/places', { method: 'DELETE' })
 export const deleteTrips = () => request('/api/user/trips', { method: 'DELETE' })
 export const importSchedule = (entries: string[]) =>
   request<{ imported: boolean; user: User }>('/api/user/schedule', json('PUT', { entries }))

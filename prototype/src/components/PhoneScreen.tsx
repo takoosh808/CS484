@@ -16,7 +16,7 @@ const statusLabels: Record<Status, string> = {
 interface Props {
   step: Step
   stepId: string
-  atStart: boolean
+  showNotice: boolean
   utterance: Utterance
   preferences: Preferences
   speechOn: boolean
@@ -24,10 +24,10 @@ interface Props {
   focusToken: number
   onAction: (action: Action) => void
   /** Present only when the user has allowed voice input. */
-  voice?: { listening: boolean; status: string; onTalk: () => void }
+  voice?: { button: string; status: string; onTalk: () => void }
 }
 
-export function PhoneScreen({ step, stepId, atStart, utterance, preferences, speechOn, focusToken, onAction, voice }: Props) {
+export function PhoneScreen({ step, stepId, showNotice, utterance, preferences, speechOn, focusToken, onAction, voice }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
 
   const body = useRef<HTMLDivElement>(null)
@@ -101,7 +101,7 @@ export function PhoneScreen({ step, stepId, atStart, utterance, preferences, spe
             <HapticCue key={utterance.id} id={utterance.haptic} level={preferences.vibration} />
           )}
 
-          {atStart && (
+          {showNotice && (
             <details className="notice" key={stepId}>
               <summary>Safety and health data notice</summary>
               <p>{DISCLAIMER}</p>
@@ -132,7 +132,7 @@ export function PhoneScreen({ step, stepId, atStart, utterance, preferences, spe
               </button>
               {voice && (
                 <button type="button" className="secondary" onClick={voice.onTalk}>
-                  {voice.listening ? 'Stop mic' : 'Talk'}
+                  {voice.button}
                 </button>
               )}
             </div>

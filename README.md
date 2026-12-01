@@ -24,7 +24,9 @@ This repository contains the requirements engineering documentation, project pla
 - **Process Modeling:** Describes the team's requirements engineering process with an IDEF0 diagram.
 - **Revised Project Plan:** Updates scope, roles, risks, and milestones for Phase II.
 - **Safety Decisions:** Suspends turn-by-turn guidance when location is uncertain, requires consent before sharing information, and clearly labels simulated events.
-- **Simulated Prototype (in development):** A web application that presents THEIA as a mobile device on a desktop. It includes a phone simulator, presenter controls with a floor plan, an assumptions view, and a local test user. All four slide scenarios are playable with their possible problems: the classroom trip (with Room 40, Room 140, and Room 240 on floors 0 to 2, reached by elevator or stairs, with a floor choice along the way), the blocked hallway, the lost visitor with a simulated help request, and guidance settings that the user previews before saving. The WRS demonstration tests T01 to T08 are available as separate scenarios, and the team lead reported that the manual T07 screen reader check passed. A separate panel reports this computer's camera, microphone, motion sensor, and network status. A [requirement coverage table](prototype/docs/requirements-coverage.md) shows which of FR-1 to FR-15 and NFR-1 to NFR-13 are built, simulated, or different from the WRS wording. See [prototype/README.md](prototype/README.md) to run it.
+- **Simulated Prototype:** A web application that presents THEIA as a mobile device on a desktop. It includes a phone simulator, presenter controls with a floor plan, an assumptions view, and a local test user. All four slide scenarios are playable with their possible problems: the classroom trip (with Room 40, Room 140, and Room 240 on floors 0 to 2, reached by elevator or stairs, with a floor choice along the way), the blocked hallway, the lost visitor with a simulated help request, and guidance settings that the user previews before saving. The WRS demonstration tests T01 to T08 are available as separate scenarios, with T07 as a manual screen reader check. A separate panel reports this computer's camera, microphone, motion sensor, and network status. A [requirement coverage table](prototype/docs/requirements-coverage.md) shows which of FR-1 to FR-15 and NFR-1 to NFR-13 are built, simulated, or different from the WRS wording. See [prototype/README.md](prototype/README.md) to run it.
+- **Prototype Documentation:** Adds a [user manual](prototype/docs/user-manual.md), [demo script](prototype/docs/demo-script.md), [traceability table](prototype/docs/traceability.md), [accessibility review](prototype/docs/accessibility-review.md), and a [WRS alignment summary](prototype/docs/wrs-alignment.md).
+- **WRS 2.0 Updates:** The prototype now announces a simulated position estimate, names the last known point when positioning is lost, saves places on request, offers setup with a guidance mode and optional support contacts, offers hands-free voice listening and an 8:45 routine alert, and starts with spoken output off for screen readers. The T07 screen reader check needs to be run again.
 
 ## Project Objectives
 
@@ -59,7 +61,7 @@ Our project objectives include:
 ### Voice and Audio Accessibility
 
 - Voice-based navigation instructions.
-- Optional push-to-talk voice commands, with a second confirmation before sending a help request or deleting history.
+- Optional push-to-talk or hands-free voice commands, with a second confirmation before sending a help request or deleting saved data.
 - Adjustable volume, instruction repetition, and speech speed.
 - Spoken confirmation of user actions.
 - Compatibility with screen readers as a design goal.
@@ -87,7 +89,7 @@ Our project objectives include:
 - Audio and vibration feedback.
 - Simple navigation controls.
 
-**Important:** These are proposed features that the Phase II prototype is intended to simulate. The prototype is still in development, and none of these features work as real navigation, detection, or emergency functions.
+**Important:** These are proposed features that the Phase II prototype demonstrates, mostly by simulation. None of them work as real navigation, detection, or emergency functions. See the [requirement coverage table](prototype/docs/requirements-coverage.md) for what really works in the prototype.
 
 ## Use Case Scenarios
 
@@ -185,7 +187,7 @@ THEIA follows an iterative requirements engineering process. The prototype is bu
 
 ## Technologies and Tools
 
-The following tools are used or planned for the project:
+The following tools are used for the project:
 
 | Tool | Purpose |
 |------|---------|
@@ -195,9 +197,10 @@ The following tools are used or planned for the project:
 | Zoom | Presentation recording |
 | Canvas | Course submissions |
 | KAOS Modeling Editor / Graphviz | Goal-oriented models |
-| React, TypeScript, and Vite | Prototype interface (in development) |
-| Node.js and Express | Local prototype backend with a test user (in development) |
+| React, TypeScript, and Vite | Prototype interface |
+| Node.js and Express | Local prototype backend with a test user |
 | Geist Sans | Prototype typeface |
+| Vitest | Automated prototype tests |
 
 ## Team Members
 

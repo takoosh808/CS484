@@ -113,7 +113,7 @@ export function PresenterPanel(props: Props) {
           disabled={!speechAvailable}
           onChange={(e) => props.onSpeechChange(e.target.checked)}
         />
-        {speechAvailable ? 'Spoken output (turn off when using a screen reader)' : 'This browser cannot speak'}
+        {speechAvailable ? 'Spoken output, THEIA’s voice (leave off with a screen reader)' : 'This browser cannot speak'}
       </label>
       <button type="button" onClick={props.onReset}>
         Reset demo

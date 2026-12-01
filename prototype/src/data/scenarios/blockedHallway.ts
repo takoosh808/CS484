@@ -1,7 +1,7 @@
 import type { Choice, MapState, Point, Scenario } from '../../engine/types.ts'
 import { detour, places } from '../building.ts'
 import { helpSteps } from './help.ts'
-import { arrivedStep, getHelp, leg, stopGuidance, stoppedStep } from './shared.ts'
+import { arrivedSteps, getHelp, leg, stopGuidance, stoppedStep } from './shared.ts'
 
 const restart: Choice = { label: 'Start over', to: 'ready', say: ['restart'] }
 
@@ -159,7 +159,7 @@ export const blockedHallway: Scenario = {
       next: { label: 'Student reaches the door of Room 40', to: 'arrived' },
       ...turning,
     }),
-    arrived: arrivedStep('Room 40', map(places.door40), 'right', restart),
+    ...arrivedSteps('arrived', 'Room 40', map(places.door40), 'right', restart),
     stopped: stoppedStep(restart),
     ...helpSteps('', map(places.inWestHall, { route: undefined })),
   },

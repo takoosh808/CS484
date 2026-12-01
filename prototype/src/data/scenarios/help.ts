@@ -1,11 +1,20 @@
-import type { MapState, Step } from '../../engine/types.ts'
+import type { MapState, Step, StepContext, StepDefinition } from '../../engine/types.ts'
+import type { Preferences } from '../user.ts'
 import { getHelp, stopGuidance } from './shared.ts'
 
 /** Fictional contacts. */
 export const contacts = [
-  { key: 'Jordan', name: 'Jordan, your caretaker', short: 'Jordan', button: 'Jordan', say: ['caretaker', 'call jordan'] },
+  {
+    key: 'Jordan',
+    field: 'contactJordan' as const,
+    name: 'Jordan, your caretaker',
+    short: 'Jordan',
+    button: 'Jordan',
+    say: ['caretaker', 'call jordan'],
+  },
   {
     key: 'Desk',
+    field: 'contactDesk' as const,
     name: 'the campus access desk',
     short: 'Campus access desk',
     button: 'Access desk',
@@ -13,13 +22,27 @@ export const contacts = [
   },
 ]
 
+export type Contact = (typeof contacts)[number]
+
+/** Only contacts the user has allowed are offered or contacted. */
+export const allowedContacts = (saved: Preferences) => contacts.filter((c) => saved[c.field])
+
+export const NO_CONTACTS =
+  'You have not allowed a support contact, so I cannot send a request. You can allow one in Getting started. I do not call emergency services.'
+
+/** The opening line of a choice of contact. */
+export const contactQuestion = (allowed: Contact[]) =>
+  allowed.length > 1
+    ? 'Your support contacts are Jordan, your caretaker, and the campus access desk. Who would you like?'
+    : `Your support contact is ${allowed[0].name}. Choose that contact, or cancel.`
+
 /**
  * The help request used by every scenario (Phase I scenario 3).
  * Guidance stays paused throughout, and each status says only what is known.
  *
  * @param reminder Extra words for a scenario in which the location is still uncertain.
  */
-export function helpSteps(reminder = '', map?: MapState): Record<string, Step> {
+export function helpSteps(reminder = '', map?: MapState): Record<string, StepDefinition> {
   const say = (text: string) => (reminder ? `${text} ${reminder}` : text)
   const choose = (c: (typeof contacts)[number]) => ({
     label: c.button,
@@ -30,18 +53,19 @@ export function helpSteps(reminder = '', map?: MapState): Record<string, Step> {
   const cancel = (to: string) => ({ label: 'Cancel', to, say: ['stop'], exit: true })
   const base = { status: 'paused' as const, map, simulated: 'help request' as const }
 
-  const steps: Record<string, Step> = {
-    help: {
-      ...base,
-      status: 'confirm',
-      title: 'Who should help?',
-      detail: 'Guidance stays paused.',
-      speech: say(
-        'Your support contacts are Jordan, your caretaker, and the campus access desk. Who would you like?',
-      ),
-      choices: [...contacts.map(choose), cancel('helpCancelled')],
-      assumptions: ['SIM-6', 'ASM-14', 'DEC-10'],
-      requirements: ['FR-7', 'FR-12', 'NFR-6'],
+  const steps: Record<string, StepDefinition> = {
+    help: ({ saved }: StepContext): Step => {
+      const allowed = allowedContacts(saved)
+      return {
+        ...base,
+        status: 'confirm',
+        title: allowed.length ? 'Who should help?' : 'No support contacts',
+        detail: 'Guidance stays paused.',
+        speech: say(allowed.length ? contactQuestion(allowed) : NO_CONTACTS),
+        choices: [...allowed.map(choose), cancel('helpCancelled')],
+        assumptions: ['SIM-6', 'ASM-14', 'DEC-10', 'DEC-27'],
+        requirements: ['FR-7', 'FR-12', 'NFR-6'],
+      }
     },
     helpCancelled: {
       ...base,
@@ -121,19 +145,27 @@ export function helpSteps(reminder = '', map?: MapState): Record<string, Step> {
       }
     }
 
-    steps[`helpFailed${contact.key}`] = {
-      ...base,
-      title: 'Did not connect',
-      detail: 'Status: failed. No answer.',
-      speech: say(
-        `The request to ${contact.name} did not connect. No one has answered. You can try another contact or cancel.`,
-      ),
-      choices: [
-        { label: `Try ${other.short}`, to: `helpConfirm${other.key}`, say: other.say },
-        cancel('helpEnded'),
-      ],
-      assumptions: ['SIM-6', 'DEC-11'],
-      requirements: ['FR-12', 'NFR-11'],
+    steps[`helpFailed${contact.key}`] = ({ saved }: StepContext): Step => {
+      const another = saved[other.field]
+      const next = another ? other : contact
+      return {
+        ...base,
+        title: 'Did not connect',
+        detail: 'Status: failed. No answer.',
+        speech: say(
+          `The request to ${contact.name} did not connect. No one has answered. You can ${another ? 'try another contact' : 'try again'} or cancel.`,
+        ),
+        choices: [
+          {
+            label: another ? `Try ${other.short}` : 'Try again',
+            to: `helpConfirm${next.key}`,
+            say: another ? other.say : ['retry'],
+          },
+          cancel('helpEnded'),
+        ],
+        assumptions: ['SIM-6', 'DEC-11'],
+        requirements: ['FR-12', 'NFR-11'],
+      }
     }
   }
   return steps

@@ -1,4 +1,4 @@
-/* One block for each demonstration test in Phase II WRS section 6.1. T07 is manual. */
+/* One block for each demonstration test in Phase II WRS section 4.2. T07 is manual. */
 import { describe, expect, it } from 'vitest'
 import { wrsTests } from '../src/data/scenarios/index.ts'
 import { FALL_WAITS } from '../src/data/scenarios/wrsTests.ts'

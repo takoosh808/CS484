@@ -9,6 +9,13 @@ export interface Preferences {
   trackRoutines: boolean
   /** How to change floors. "ask" means THEIA highlights neither. */
   floorRoute: 'ask' | 'elevator' | 'stairs'
+  /** "vibration" leaves plain turn cues to vibration. Everything else is still spoken. */
+  guidanceMode: 'both' | 'audio' | 'vibration'
+  /** Support contacts the user has allowed. Only these are ever offered or contacted. */
+  contactJordan: boolean
+  contactDesk: boolean
+  /** Offer a routine suggestion at 8:45, while tracking is on. */
+  timedSuggestions: boolean
 }
 
 /** One entry in the optional routine history. */
@@ -24,6 +31,8 @@ export interface User {
   trips: Trip[]
   /** An imported daily schedule of destinations. */
   schedule: string[]
+  /** Rooms the user chose to save. */
+  places: string[]
 }
 
 /** Sharing and routine tracking start off (Phase II WRS NFR-9). */
@@ -39,7 +48,13 @@ export const defaultUser = (): User => ({
     shareLocation: false,
     trackRoutines: false,
     floorRoute: 'ask',
+    guidanceMode: 'both',
+    // The fictional test user has already allowed both. Getting started can change this.
+    contactJordan: true,
+    contactDesk: true,
+    timedSuggestions: false,
   },
   trips: [],
   schedule: [],
+  places: [],
 })

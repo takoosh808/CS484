@@ -1,6 +1,6 @@
 /** The user-facing safety and health-data notice required by Phase II WRS NFR-12. */
 
-/** Quoted from Phase II WRS section 5.7. */
+/** Quoted from Phase II WRS section 3.2.7. */
 export const DISCLAIMER =
   'THEIA is a student prototype, not a certified medical device or guaranteed emergency-response system. Fall detection and emergency notifications may be inaccurate or unavailable. Do not rely on THEIA as the only source of navigation or emergency assistance.'
 

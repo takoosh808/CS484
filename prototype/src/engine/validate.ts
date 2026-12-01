@@ -8,6 +8,7 @@ const withData = () => ({
   trips: 2,
   schedule: 3,
   suggestion: { destination: 'Room 40', reason: 'it is next' },
+  places: ['Room 40', 'Room 140', 'Room 240'],
 })
 
 /** Every step that a step can lead to. */

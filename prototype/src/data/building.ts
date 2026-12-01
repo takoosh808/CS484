@@ -80,3 +80,23 @@ export const corridors: Record<Floor, Point[][]> = {
   1: upperCorridors,
   2: upperCorridors,
 }
+
+/** Names a spot, for telling the user where THEIA last knew them to be. */
+export function placeName([x, y]: Point, floor: Floor): string {
+  const names: [Point, string][] = [
+    [places.entrance, 'the main entrance'],
+    [places.corner, 'the corner'],
+    [places.pastCorner, 'just past the corner'],
+    [places.alongWestHall, 'the west hallway'],
+    [places.inWestHall, 'the west hallway'],
+    [places.door40, 'the door of Room 40'],
+    [places.upperDoor, `the door of ${roomName(floor)}`],
+    [places.elevator, 'the elevator'],
+    [places.stairs, 'the stairs'],
+    [places.nearElevator, 'the hall near the elevator and stairs'],
+    [places.hallJoin, 'the hall by the elevator and stairs'],
+    [detour.northWest, 'the north hallway'],
+    [detour.rejoin, 'the main hallway'],
+  ]
+  return names.find(([point]) => point[0] === x && point[1] === y)?.[1] ?? 'a hallway'
+}

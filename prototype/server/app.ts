@@ -47,6 +47,19 @@ export function createApp(options: { storeFile: string; staticDir?: string }) {
     res.json(store.deleteTrips())
   })
 
+  app.post('/api/user/places', (req, res) => {
+    const place: unknown = req.body?.place
+    if (!isDestination(place)) {
+      res.status(400).json({ error: 'Send a place of 1 to 40 characters.' })
+      return
+    }
+    res.json(store.savePlace(place))
+  })
+
+  app.delete('/api/user/places', (_req, res) => {
+    res.json(store.forgetPlaces())
+  })
+
   app.post('/api/reset', (_req, res) => {
     res.json(store.reset())
   })

@@ -15,6 +15,10 @@ const rules: Record<keyof Preferences, (v: unknown) => boolean> = {
   shareLocation: isBoolean,
   trackRoutines: isBoolean,
   floorRoute: oneOf('ask', 'elevator', 'stairs'),
+  guidanceMode: oneOf('both', 'audio', 'vibration'),
+  contactJordan: isBoolean,
+  contactDesk: isBoolean,
+  timedSuggestions: isBoolean,
 }
 
 /** Returns the names of fields that are unknown or out of range. */
@@ -27,6 +31,7 @@ export function invalidFields(patch: object): string[] {
 export const isDestination = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 40
 
 const MAX_TRIPS = 50
+const MAX_PLACES = 10
 
 export const isSchedule = (v: unknown): v is string[] =>
   Array.isArray(v) && v.length > 0 && v.length <= 10 && v.every(isDestination)
@@ -55,6 +60,7 @@ export function createStore(file: string) {
         preferences: { ...fallback.preferences, ...Object.fromEntries(valid) },
         trips: Array.isArray(saved.trips) ? saved.trips.filter(isTrip) : [],
         schedule: isSchedule(saved.schedule) ? saved.schedule : [],
+        places: Array.isArray(saved.places) ? saved.places.filter(isDestination).slice(0, MAX_PLACES) : [],
       }
     } catch {
       return fallback // No file yet, or an unreadable one: start from safe defaults.
@@ -82,6 +88,12 @@ export function createStore(file: string) {
     },
     /** Deletes all routine data: the trips and the imported schedule. */
     deleteTrips: () => write({ ...read(), trips: [], schedule: [] }),
+    /** The user asks for each place to be saved, so this does not depend on routine tracking. */
+    savePlace: (place: string) => {
+      const user = read()
+      return write({ ...user, places: [...user.places.filter((p) => p !== place), place].slice(-MAX_PLACES) })
+    },
+    forgetPlaces: () => write({ ...read(), places: [] }),
     reset: () => write(defaultUser()),
   }
 }

@@ -1,14 +1,14 @@
 /*
-  The demonstration tests in Phase II WRS section 6.1. Each "scenario" and "expected"
+  The acceptance scenarios in Phase II WRS section 4.2. Each "scenario" and "expected"
   string is quoted from that table.
 */
 import { onlyReachable } from '../../engine/validate.ts'
-import type { Choice, MapState, Point, Scenario, Step, StepContext } from '../../engine/types.ts'
+import type { Choice, MapState, Point, Scenario, Step, StepContext, StepDefinition } from '../../engine/types.ts'
 import { places } from '../building.ts'
 import { classroom, preferenceNote } from './classroom.ts'
 import { floorSteps } from './floors.ts'
-import { contacts, helpSteps } from './help.ts'
-import { arrivedStep, getHelp, leg, stopGuidance, stoppedStep } from './shared.ts'
+import { allowedContacts, contactQuestion, contacts, helpSteps, NO_CONTACTS } from './help.ts'
+import { arrivedSteps, getHelp, leg, stopGuidance, stoppedStep } from './shared.ts'
 
 const startOver = (to: string): Choice => ({ label: 'Start over', to, say: ['restart'] })
 const cancel = (to = 'stopped'): Choice => ({ label: 'Cancel', to, say: ['stop'], exit: true })
@@ -206,7 +206,7 @@ const t02: Scenario = {
       assumptions: ['ASM-19', 'SIM-12', 'SIM-1'],
       requirements: ['NFR-8'],
     }),
-    arrived: arrivedStep('Room 40', ground(places.door40), 'right', startOver('ready')),
+    ...arrivedSteps('arrived', 'Room 40', ground(places.door40), 'right', startOver('ready')),
     stopped: stoppedStep(startOver('ready')),
     ...helpSteps(),
   },
@@ -244,7 +244,7 @@ const t03: Scenario = {
       assumptions: ['ASM-4', 'SIM-2'],
       requirements: ['FR-4'],
     }),
-    arrived: arrivedStep('Room 40', ground(places.door40), 'right', startOver('ready')),
+    ...arrivedSteps('arrived', 'Room 40', ground(places.door40), 'right', startOver('ready')),
     stopped: stoppedStep(startOver('ready')),
     ...helpSteps(),
   },
@@ -267,12 +267,12 @@ const offlineLeg = leg({
 offlineLeg.offlineWalk = { ...offlineLeg.offlineWalk, choices: [stopGuidance], simulated: 'network loss' }
 offlineLeg.offlineWalkLost = {
   ...offlineLeg.offlineWalkLost,
-  detail: 'Offline. Your location is unavailable.',
+  detail: 'Offline. Last known: the main entrance.',
   speech:
-    'I am not sure where you are. The saved map cannot tell me your position. Guidance is paused. Help messages cannot be sent while offline.',
+    'I am not sure where you are. The saved map cannot tell me your position. My last known point was the main entrance. It may be out of date. Guidance is paused. Help messages cannot be sent while offline.',
   // Help needs the network, so it is not offered here.
   choices: [stopGuidance],
-  assumptions: ['DEC-1', 'SIM-11', 'ASM-8'],
+  assumptions: ['DEC-1', 'DEC-25', 'SIM-11', 'ASM-8'],
   requirements: ['FR-9', 'FR-11'],
 }
 
@@ -324,7 +324,7 @@ const t04: Scenario = {
       ...offlineRules,
     },
     ...offlineLeg,
-    arrived: arrivedStep('Room 40', ground(places.door40), 'right', startOver('ready')),
+    ...arrivedSteps('arrived', 'Room 40', ground(places.door40), 'right', startOver('ready')),
     stopped: stoppedStep(startOver('ready')),
     ...helpSteps(),
   },
@@ -334,7 +334,7 @@ const t04: Scenario = {
 
 export const FALL_WAITS = [15, 30, 60]
 
-const falls = (wait: number | null): Record<string, Step> => {
+const falls = (wait: number | null): Record<string, StepDefinition> => {
   const key = wait ?? 'never'
   const fallRules = { assumptions: ['SIM-13', 'DEC-17', 'DEC-18'], requirements: ['FR-13', 'NFR-10'] }
   return {
@@ -347,28 +347,32 @@ const falls = (wait: number | null): Record<string, Step> => {
       extraEvents: [{ label: 'Simulate a possible fall', to: `fall_${key}` }],
       ...walking,
     }),
-    [`fall_${key}`]: {
-      status: 'confirm',
-      title: 'Are you OK?',
-      detail: 'Possible fall (simulated).',
-      simulated: 'fall',
-      speech:
-        wait === null
-          ? 'I think you may have fallen. Are you OK? I will not contact anyone unless you ask.'
-          : `I think you may have fallen. Are you OK? If you do not answer within ${wait} seconds, I will ask Jordan for help, without your location. Say I am OK to cancel.`,
-      haptic: 'obstacle',
-      map: ground(places.entrance),
-      choices: [
-        { label: 'Get help now', to: 'help', say: ['help'], primary: false },
-        { label: 'I am OK', to: `safe_${key}`, say: ["I'm OK", 'ok', 'cancel'], exit: true, primary: true },
-      ],
-      ...(wait === null
-        ? {}
-        : {
-            timeout: { seconds: wait, to: 'autoRequest' },
-            events: [{ label: 'Skip the countdown: no answer', to: 'autoRequest' }],
-          }),
-      ...fallRules,
+    [`fall_${key}`]: ({ saved }: StepContext): Step => {
+      // Without an allowed contact, no timer can send anything.
+      const contact = allowedContacts(saved)[0]
+      const timed = wait !== null && contact !== undefined
+      return {
+        status: 'confirm',
+        title: 'Are you OK?',
+        detail: 'Possible fall (simulated).',
+        simulated: 'fall',
+        speech: timed
+          ? `I think you may have fallen. Are you OK? If you do not answer within ${wait} seconds, I will ask ${contact.short} for help, without your location. Say I am OK to cancel.`
+          : 'I think you may have fallen. Are you OK? I will not contact anyone unless you ask.',
+        haptic: 'obstacle',
+        map: ground(places.entrance),
+        choices: [
+          { label: 'Get help now', to: 'help', say: ['help'], primary: false },
+          { label: 'I am OK', to: `safe_${key}`, say: ["I'm OK", 'ok', 'cancel'], exit: true, primary: true },
+        ],
+        ...(timed
+          ? {
+              timeout: { seconds: wait, to: 'autoRequest' },
+              events: [{ label: 'Skip the countdown: no answer', to: 'autoRequest' }],
+            }
+          : {}),
+        ...fallRules,
+      }
     },
     [`safe_${key}`]: {
       status: 'confirm',
@@ -382,8 +386,6 @@ const falls = (wait: number | null): Record<string, Step> => {
     },
   }
 }
-
-const jordan = contacts[0]
 
 const noMotion = (id: string, reason: string): Record<string, Step> => ({
   [id]: {
@@ -409,41 +411,51 @@ const t05 = onlyReachable({
   },
   start: 'setup',
   steps: {
-    setup: {
-      status: 'confirm',
-      title: 'Fall alert setting',
-      speech:
-        'If a possible fall gets no answer, when should I ask Jordan for help? Choose a wait, or never send. This is a student prototype, not an emergency system.',
-      choices: [
-        ...FALL_WAITS.map((s) => ({ label: `${s} seconds`, to: `walk_${s}`, say: [`${s}`], primary: false })),
-        { label: 'Never send', to: 'walk_never', say: ['never'] },
-        cancel(),
-      ],
-      events: [
-        { label: 'Motion sensor permission is denied', to: 'noMotionDenied' },
-        { label: 'Motion sensor is temporarily unavailable', to: 'noMotionUnavailable' },
-      ],
-      assumptions: ['SIM-13', 'DEC-17', 'ASM-14'],
-      requirements: ['FR-13', 'NFR-10', 'NFR-12'],
+    setup: ({ saved }: StepContext): Step => {
+      const contact = allowedContacts(saved)[0]
+      return {
+        status: 'confirm',
+        title: 'Fall alert setting',
+        speech: contact
+          ? `If a possible fall gets no answer, when should I ask ${contact.short} for help? Choose a wait, or never send. This is a student prototype, not an emergency system.`
+          : 'You have not allowed a support contact, so I will not ask anyone automatically. This is a student prototype, not an emergency system.',
+        choices: [
+          ...(contact
+            ? FALL_WAITS.map((s) => ({ label: `${s} seconds`, to: `walk_${s}`, say: [`${s}`], primary: false }))
+            : []),
+          { label: 'Never send', to: 'walk_never', say: ['never'] },
+          cancel(),
+        ],
+        events: [
+          { label: 'Motion sensor permission is denied', to: 'noMotionDenied' },
+          { label: 'Motion sensor is temporarily unavailable', to: 'noMotionUnavailable' },
+        ],
+        assumptions: ['SIM-13', 'DEC-17', 'DEC-27', 'ASM-14'],
+        requirements: ['FR-13', 'NFR-10', 'NFR-12'],
+      }
     },
     ...noMotion('noMotionDenied', 'Motion permission is denied.'),
     ...noMotion('noMotionUnavailable', 'The sensor is temporarily unavailable.'),
     ...Object.assign({}, ...[...FALL_WAITS, null].map(falls)),
-    autoRequest: {
-      status: 'paused',
-      title: 'No answer. Connecting',
-      simulated: 'fall',
-      detail: 'Not connected yet. Location not included.',
-      speech: `You did not answer. Connecting to ${jordan.name}. You are not connected yet. Your request does not include your location.`,
-      choices: [{ label: 'Cancel request', to: 'helpEnded', say: ['cancel', 'stop', "I'm OK"], exit: true }],
-      events: [
-        { label: 'Jordan answers', to: 'helpConnectedJordan' },
-        { label: 'Jordan cannot be reached', to: 'helpFailedJordan' },
-      ],
-      assumptions: ['SIM-6', 'DEC-18', 'DEC-11'],
-      requirements: ['FR-7', 'FR-12', 'NFR-11'],
+    autoRequest: ({ saved }: StepContext): Step => {
+      // Reached only from a timed wait, which is offered only when a contact is allowed.
+      const contact = allowedContacts(saved)[0] ?? contacts[0]
+      return {
+        status: 'paused',
+        title: 'No answer. Connecting',
+        simulated: 'fall',
+        detail: 'Not connected yet. Location not included.',
+        speech: `You did not answer. Connecting to ${contact.name}. You are not connected yet. Your request does not include your location.`,
+        choices: [{ label: 'Cancel request', to: 'helpEnded', say: ['cancel', 'stop', "I'm OK"], exit: true }],
+        events: [
+          { label: `${contact.short} answers`, to: `helpConnected${contact.key}` },
+          { label: `${contact.short} cannot be reached`, to: `helpFailed${contact.key}` },
+        ],
+        assumptions: ['SIM-6', 'DEC-18', 'DEC-27', 'DEC-11'],
+        requirements: ['FR-7', 'FR-12', 'NFR-11'],
+      }
     },
-    arrived: arrivedStep('Room 40', ground(places.door40), 'right', startOver('setup')),
+    ...arrivedSteps('arrived', 'Room 40', ground(places.door40), 'right', startOver('setup')),
     stopped: stoppedStep(startOver('setup')),
     ...helpSteps(),
   },
@@ -457,18 +469,22 @@ const noNetwork = {
   simulated: 'network loss' as const,
 }
 
-function offlineHelp(): Record<string, Step> {
-  const steps: Record<string, Step> = {
-    offHelp: {
-      status: 'confirm',
-      title: 'Who should help?',
-      detail: 'You are offline.',
-      speech: 'You are offline. Your support contacts are Jordan and the campus access desk. Who would you like?',
-      choices: [
-        ...contacts.map((c) => ({ label: c.button, to: `offConfirm${c.key}`, say: c.say, primary: false })),
-        cancel('offCancelled'),
-      ],
-      ...noNetwork,
+function offlineHelp(): Record<string, StepDefinition> {
+  const steps: Record<string, StepDefinition> = {
+    offHelp: ({ saved }: StepContext): Step => {
+      const allowed = allowedContacts(saved)
+      return {
+        status: 'confirm',
+        title: allowed.length ? 'Who should help?' : 'No support contacts',
+        detail: 'You are offline.',
+        speech: `You are offline. ${allowed.length ? contactQuestion(allowed) : NO_CONTACTS}`,
+        choices: [
+          ...allowed.map((c) => ({ label: c.button, to: `offConfirm${c.key}`, say: c.say, primary: false })),
+          cancel('offCancelled'),
+        ],
+        ...noNetwork,
+        assumptions: [...noNetwork.assumptions, 'DEC-27'],
+      }
     },
     offCancelled: {
       status: 'paused',
@@ -513,11 +529,11 @@ function offlineHelp(): Record<string, Step> {
   return steps
 }
 
-function onlineHelpThatCanDrop(): Record<string, Step> {
+function onlineHelpThatCanDrop(): Record<string, StepDefinition> {
   const steps = helpSteps()
   for (const c of contacts) {
     for (const suffix of [c.key, `${c.key}Shared`]) {
-      const calling = steps[`helpCalling${suffix}`]
+      const calling = steps[`helpCalling${suffix}`] as Step
       steps[`helpCalling${suffix}`] = {
         ...calling,
         events: [...(calling.events ?? []), { label: 'Network drops while connecting', to: `dropped${c.key}` }],

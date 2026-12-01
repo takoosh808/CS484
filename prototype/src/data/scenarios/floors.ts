@@ -1,6 +1,6 @@
-import type { Choice, MapState, Point, Step } from '../../engine/types.ts'
+import type { Choice, MapState, Point, Step, StepDefinition } from '../../engine/types.ts'
 import { places, roomName, type Floor } from '../building.ts'
-import { arrivedStep, leg, stopGuidance } from './shared.ts'
+import { arrivedSteps, leg, stopGuidance } from './shared.ts'
 
 export type Transfer = 'elevator' | 'stairs'
 
@@ -65,7 +65,7 @@ export function stairsDirection(from: Floor, target: Floor, chosen: Floor): stri
 }
 
 /** Every elevator or stairs step: riding, choosing a floor, arriving and walking to a room. */
-export function floorSteps(kind: Transfer, restart: Choice): Record<string, Step> {
+export function floorSteps(kind: Transfer, restart: Choice): Record<string, StepDefinition> {
   const elevator = kind === 'elevator'
   const the = elevator ? 'the elevator' : 'the stairs'
   const place = elevator ? places.elevator : places.stairs
@@ -73,7 +73,7 @@ export function floorSteps(kind: Transfer, restart: Choice): Record<string, Step
   const side = elevator ? 'right' : 'left'
   const shared = { assumptions: ['SIM-1', 'ASM-4', 'ASM-6', 'DEC-3'], requirements: ['FR-4', 'FR-6'] }
   const midAssumptions = elevator ? ['SIM-10', 'DEC-16', 'SIM-1'] : ['ASM-16', 'DEC-16', 'ASM-6', 'SIM-1']
-  const steps: Record<string, Step> = {}
+  const steps: Record<string, StepDefinition> = {}
 
   // From the main entrance to the elevator or stairs.
   for (const target of [1, 2] as Floor[]) {
@@ -250,7 +250,7 @@ export function floorSteps(kind: Transfer, restart: Choice): Record<string, Step
         ...walk,
       }),
     )
-    steps[`${kind}Arrived_${floor}`] = arrivedStep(room, on(floor, path.door), path.doorSide, restart)
+    Object.assign(steps, arrivedSteps(`${kind}Arrived_${floor}`, room, on(floor, path.door), path.doorSide, restart))
   }
 
   return steps

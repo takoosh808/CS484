@@ -25,9 +25,17 @@ const home = ({ saved, trips, schedule }: StepContext): Step => {
       { label: 'Get suggestion', to: 'suggest', say: ['suggest', 'what is next'] },
       { label: 'Import schedule', to: 'importing' },
       { label: 'Log a trip', to: 'logTrip' },
+      {
+        label: saved.timedSuggestions ? 'Stop 8:45 alert' : 'Alert at 8:45',
+        to: 'saving',
+        update: ({ draft }) => ({ ...draft, timedSuggestions: !draft.timedSuggestions }),
+        primary: false,
+      },
       { label: 'Delete history', to: 'confirmDelete' },
     ],
+    events: [{ label: 'The clock reaches 8:45', to: 'timeUp' }],
     ...rules,
+    assumptions: [...rules.assumptions, 'DEC-29'],
   }
 }
 
@@ -71,6 +79,17 @@ const suggest = ({ saved, suggestion }: StepContext): Step => {
   }
 }
 
+/** The user's configured time arrives (Phase II WRS operation OP-08). */
+const timeUp = (context: StepContext): Step => {
+  if (context.saved.timedSuggestions && context.suggestion) return suggest(context)
+  const why = !context.saved.timedSuggestions
+    ? 'The 8:45 alert is off.'
+    : context.saved.trackRoutines
+      ? 'I have nothing to suggest yet.'
+      : 'Suggestions are off because routine tracking is off.'
+  return message('ready', 'No timed suggestion', why)
+}
+
 const accepted = ({ suggestion }: StepContext): Step =>
   message(
     'ready',
@@ -93,13 +112,14 @@ export const routines: Scenario = {
   demo: {
     requirements: 'FR-8, FR-14, NFR-9',
     howToRun:
-      'With tracking off, ask for a suggestion: there is none. Start tracking, import the schedule, and ask again. Log a trip to see the suggestion move on. Delete history, then log the same room twice.',
+      'With tracking off, ask for a suggestion: there is none. Start tracking, import the schedule, and ask again. Choose Alert at 8:45, then make the clock reach 8:45. Log a trip to see the suggestion move on. Delete history, then log the same room twice.',
   },
   start: 'home',
   steps: {
     home,
     saving: waiting('Saving…', 'Saving your choice.', { kind: 'savePreferences', ok: 'home', failed: 'failed' }),
     suggest,
+    timeUp,
     accepted,
     importing: waiting('Importing…', 'Importing the sample schedule.', {
       kind: 'importSchedule',

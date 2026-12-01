@@ -3,7 +3,7 @@ import type { Preferences } from '../user.ts'
 import { places, roomName, type Floor } from '../building.ts'
 import { floorSteps, type Transfer } from './floors.ts'
 import { helpSteps } from './help.ts'
-import { arrivedStep, getHelp, leg, stopGuidance, stoppedStep } from './shared.ts'
+import { arrivedSteps, getHelp, leg, stopGuidance, stoppedStep } from './shared.ts'
 
 const planNewTrip: Choice = { label: 'Plan a new trip', to: 'askStart', say: ['new trip'] }
 
@@ -27,6 +27,42 @@ const roomChoices: Choice[] = rooms.map(({ floor, say }) => ({
   say,
   primary: false,
 }))
+
+const startChoices: Choice[] = [
+  { label: 'Main entrance', to: 'askDestination', say: ["I'm at the main entrance", 'entrance'] },
+  { label: 'I am not sure', to: 'unknownStart', say: ["I don't know", "I'm not sure", 'not sure'] },
+]
+
+/** Rooms the user saved earlier (Phase II WRS screen S2). */
+const savedPlaces = ({ places: saved }: StepContext): Step => {
+  const mine = roomChoices.filter((choice) => saved.includes(choice.label))
+  return {
+    status: 'confirm',
+    title: 'Saved places',
+    speech: mine.length
+      ? `Your saved places are ${mine.map((choice) => choice.label).join(', ')}. Which one?`
+      : 'You have no saved places.',
+    map: onGround(places.entrance),
+    choices: [
+      ...mine,
+      ...(mine.length
+        ? [{ label: 'Forget places', to: 'forgetting', say: ['forget saved places'], guarded: true, primary: false }]
+        : []),
+      { label: 'Cancel', to: 'askDestination', say: ['stop'], exit: true },
+    ],
+    assumptions: ['DEC-26', 'SIM-4'],
+    requirements: ['FR-1'],
+  }
+}
+
+const placeResult = (title: string, speech: string): Step => ({
+  status: 'ready',
+  title,
+  speech,
+  choices: [{ label: 'Done', to: 'askDestination' }],
+  assumptions: ['DEC-26', 'SIM-4'],
+  requirements: ['FR-1'],
+})
 
 /** Confirm the destination before any route is calculated. */
 function confirmDestination(floor: Floor): Step {
@@ -117,14 +153,25 @@ export const classroom: Scenario = {
     askStart: {
       status: 'ready',
       title: 'Where are you now?',
-      speech: 'Hello. Where are you starting from?',
+      detail: 'Estimate: main entrance, floor 0.',
+      speech:
+        'Hello. I think you are at the main entrance, on floor 0. Choose Main entrance if that is right. If not, choose I am not sure.',
       map: onGround(places.entrance),
-      choices: [
-        { label: 'Main entrance', to: 'askDestination', say: ["I'm at the main entrance", 'entrance'] },
-        { label: 'I am not sure', to: 'unknownStart', say: ["I don't know", "I'm not sure", 'not sure'] },
-      ],
-      assumptions: ['DEC-4', 'SIM-3', 'SIM-4'],
+      choices: startChoices,
+      events: [{ label: 'THEIA cannot estimate the position', to: 'noEstimate' }],
+      assumptions: ['SIM-15', 'DEC-4', 'SIM-3', 'SIM-4'],
       requirements: ['FR-1', 'FR-2'],
+    },
+    noEstimate: {
+      status: 'ready',
+      title: 'Where are you now?',
+      detail: 'Your position is unknown.',
+      speech: 'Hello. I cannot tell where you are. Where are you starting from?',
+      map: { floor: 0, user: places.entrance, uncertain: true },
+      choices: startChoices,
+      events: [{ label: 'A position estimate becomes available', to: 'askStart' }],
+      assumptions: ['SIM-15', 'DEC-4'],
+      requirements: ['FR-2', 'FR-9'],
     },
     unknownStart: {
       status: 'paused',
@@ -137,16 +184,32 @@ export const classroom: Scenario = {
       assumptions: ['DEC-1', 'DEC-4'],
       requirements: ['FR-9'],
     },
-    askDestination: {
+    askDestination: ({ places: saved }: StepContext): Step => ({
       status: 'ready',
       title: 'Which classroom?',
       detail: 'Say a room number.',
-      speech: 'Which classroom do you need?',
+      speech: `Which classroom do you need?${saved.length ? ' You can also choose a saved place.' : ''}`,
       map: onGround(places.entrance),
-      choices: [...roomChoices, { label: 'Room 4', to: 'unclear', say: ['4', 'room four', 'four'] }],
+      choices: [
+        ...roomChoices,
+        { label: 'Room 4', to: 'unclear', say: ['4', 'room four', 'four'] },
+        ...(saved.length ? [{ label: 'Saved places', to: 'savedPlaces', say: ['saved'], primary: false }] : []),
+      ],
       assumptions: ['ASM-1', 'ASM-9', 'ASM-17', 'SIM-3', 'DEC-23'],
       requirements: ['FR-1'],
+    }),
+    savedPlaces,
+    forgetting: {
+      status: 'confirm',
+      title: 'Removing…',
+      speech: 'Removing your saved places.',
+      choices: [],
+      request: { kind: 'forgetPlaces', ok: 'forgotten', failed: 'forgetFailed' },
+      assumptions: ['DEC-26'],
+      requirements: ['FR-1'],
     },
+    forgotten: placeResult('Places removed', 'Your saved places were removed.'),
+    forgetFailed: placeResult('Not confirmed', 'I could not confirm that your saved places were removed.'),
     unclear: {
       status: 'confirm',
       title: 'Which room?',
@@ -259,7 +322,7 @@ export const classroom: Scenario = {
       assumptions: ['ASM-5', 'SIM-1'],
       requirements: ['FR-4'],
     }),
-    arrived40: arrivedStep('Room 40', onGround(places.door40), 'right', planNewTrip),
+    ...arrivedSteps('arrived40', 'Room 40', onGround(places.door40), 'right', planNewTrip),
 
     ...transferChoice(1),
     ...transferChoice(2),

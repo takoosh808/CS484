@@ -1,4 +1,4 @@
-/* Optional push-to-talk voice input, using the browser's own speech recognition. */
+/* Optional voice input, push-to-talk or hands-free, using the browser's own speech recognition. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 /** The parts of the Web Speech API used here. */
@@ -34,7 +34,17 @@ export function voiceErrorMessage(error: string): string {
   return `${messages[error] ?? 'Voice input stopped working.'} You can type instead.`
 }
 
-/** Listens for one phrase each time the user presses Talk. */
+/** In hands-free listening, these pause the microphone. */
+export const PAUSE_PHRASES = ['stop listening', 'pause mic']
+
+export interface ListenOptions {
+  /** Hands-free listening restarts often, so silence and "Listening" are not announced. */
+  quiet?: boolean
+  /** Called when listening cannot work, so it is not restarted over and over. */
+  onFail?: () => void
+}
+
+/** Listens for one phrase at a time. */
 export function useVoice() {
   const [listening, setListening] = useState(false)
   const [status, setStatus] = useState('')
@@ -50,10 +60,11 @@ export function useVoice() {
   }, [])
 
   const start = useCallback(
-    (deliver: (transcript: string) => void) => {
+    (deliver: (transcript: string) => void, { quiet = false, onFail }: ListenOptions = {}) => {
       const Class = recognitionClass()
       if (!Class) {
         setStatus('This browser has no voice input. You can type instead.')
+        onFail?.()
         return
       }
       cancel()
@@ -74,7 +85,9 @@ export function useVoice() {
         deliver(transcript)
       }
       recognition.onerror = (event) => {
-        if (live()) setStatus(voiceErrorMessage(event.error))
+        if (!live() || (quiet && (event.error === 'no-speech' || event.error === 'aborted'))) return
+        setStatus(voiceErrorMessage(event.error))
+        if (quiet) onFail?.()
       }
       recognition.onend = () => {
         if (!live()) return
@@ -86,10 +99,11 @@ export function useVoice() {
       try {
         recognition.start()
         setListening(true)
-        setStatus('Listening…')
+        if (!quiet) setStatus('Listening…')
       } catch {
         current.current = null
         setStatus(voiceErrorMessage('unknown'))
+        onFail?.()
       }
     },
     [cancel],
@@ -102,6 +116,8 @@ export function useVoice() {
     status,
     start,
     cancel,
+    /** Shows speech that was heard but is not a command. */
+    ignore: useCallback((transcript: string) => setStatus(`Heard: “${transcript}”. Not a command.`), []),
     clear: useCallback(() => setStatus(''), []),
   }
 }

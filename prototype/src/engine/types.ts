@@ -28,6 +28,8 @@ export interface UserData {
   /** How many entries the imported schedule has. */
   schedule?: number
   suggestion?: Suggestion | null
+  /** Rooms the user chose to save. */
+  places?: string[]
   /** What THEIA can truthfully say about this computer's real sensors. */
   sensorReport?: string
 }
@@ -40,6 +42,7 @@ export interface StepContext {
   trips: number
   schedule: number
   suggestion: Suggestion | null
+  places: string[]
 }
 
 /** Returns the new draft, or null to discard it. */
@@ -72,12 +75,12 @@ export interface SimEvent {
 
 /** Work the app asks the backend to do on entering a step. The result decides the next step. */
 export interface BackendRequest {
-  kind: 'savePreferences' | 'recordTrip' | 'deleteTrips' | 'importSchedule'
+  kind: 'savePreferences' | 'recordTrip' | 'deleteTrips' | 'importSchedule' | 'savePlace' | 'forgetPlaces'
   ok: string
   failed: string
   /** The backend declined on purpose, such as recording while tracking is off. */
   skipped?: string
-  /** The destination, when recording a trip. */
+  /** The room, when recording a trip or saving a place. */
   destination?: string
 }
 
@@ -116,7 +119,7 @@ export interface Scenario {
   asIs?: { user: string; goal: string; story: string[] }
   /** A demonstration of requirements that no slide scenario or WRS test covers. */
   demo?: { requirements: string; howToRun: string }
-  /** A demonstration test from Phase II WRS section 6.1. */
+  /** A demonstration test from Phase II WRS section 4.2. */
   wrsTest?: { scenario: string; expected: string; requirements: string; howToRun: string }
   start: string
   steps: Record<string, StepDefinition>

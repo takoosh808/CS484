@@ -7,6 +7,8 @@ interface Props {
   onReport: (patch: Partial<SensorReport>) => void
   voiceOn: boolean
   onVoiceChange: (on: boolean) => void
+  handsFree: boolean
+  onHandsFreeChange: (on: boolean) => void
 }
 
 const stop = (stream: MediaStream | null) => stream?.getTracks().forEach((track) => track.stop())
@@ -104,7 +106,7 @@ function SoundLevel({ stream }: { stream: MediaStream }) {
   )
 }
 
-export function SensorPanel({ report, onReport, voiceOn, onVoiceChange }: Props) {
+export function SensorPanel({ report, onReport, voiceOn, onVoiceChange, handsFree, onHandsFreeChange }: Props) {
   const camera = useDevice('video', (state) => onReport({ camera: state }))
   const microphone = useDevice('audio', (state) => onReport({ microphone: state }))
   const [online, setOnline] = useState(() => navigator.onLine)
@@ -197,6 +199,12 @@ export function SensorPanel({ report, onReport, voiceOn, onVoiceChange }: Props)
         />
         {voiceSupported() ? 'Allow voice input (adds a Talk button)' : 'This browser has no voice input'}
       </label>
+      {voiceOn && (
+        <label className="check">
+          <input type="checkbox" checked={handsFree} onChange={(e) => onHandsFreeChange(e.target.checked)} />
+          Hands-free listening (headphones recommended)
+        </label>
+      )}
       <p className="note">
         Voice input uses the browser’s speech recognition, which may send your audio to an online service and need the
         internet. Type <strong>sensor status</strong> on the phone to hear these results.

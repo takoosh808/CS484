@@ -27,6 +27,38 @@ export const defaultData = (): UserData => ({ preferences: defaultUser().prefere
 /** Walking instructions may be repeated. Turn cues and warnings are never repeated on a timer. */
 export const canRemind = (step: Step) => step.status === 'guiding' && !step.haptic
 
+/** The position of the choice a phrase names, or -1. */
+const matchChoice = (step: Step, said: string) =>
+  step.choices.findIndex((choice) => [choice.label, ...(choice.say ?? [])].some((phrase) => normalize(phrase) === said))
+
+/** Asking for help works from any active step, unless there is no network to send it. */
+const offersHelp = (scenario: Scenario, step: Step) =>
+  (step.status === 'guiding' || step.status === 'confirm') &&
+  step.simulated !== 'network loss' &&
+  Boolean(scenario.steps.help)
+
+/** Whether a phrase would do something here. Hands-free listening ignores everything else. */
+export function isCommand(scenario: Scenario, step: Step, text: string): boolean {
+  const said = normalize(text)
+  return (
+    matchChoice(step, said) >= 0 ||
+    [...REPEAT_PHRASES, ...SENSOR_PHRASES, ...NOTICE_PHRASES].includes(said) ||
+    (said === 'help' && offersHelp(scenario, step))
+  )
+}
+
+/**
+ * Whether THEIA's own voice says a message. With vibration cues chosen, only a bare turn is
+ * left to vibration, because it is the only message that vibration conveys completely.
+ */
+export function saysAloud(
+  preferences: UserData['preferences'],
+  utterance: SessionState['utterance'],
+): boolean {
+  if (preferences.guidanceMode !== 'vibration' || preferences.vibration === 'off') return true
+  return utterance.text !== `Turn ${utterance.haptic} now.`
+}
+
 export function getStep(
   scenario: Scenario,
   stepId: string,
@@ -44,6 +76,7 @@ export function defaultContext(data: UserData = defaultData()): StepContext {
     trips: data.trips,
     schedule: data.schedule ?? 0,
     suggestion: data.suggestion ?? null,
+    places: data.places ?? [],
   }
 }
 
@@ -120,6 +153,16 @@ const serverReplies: Record<BackendRequest['kind'], Record<Outcome, string>> = {
     skipped: 'Server saved nothing because tracking is off',
     failed: 'Server did not confirm the schedule',
   },
+  savePlace: {
+    ok: 'Server saved the place',
+    skipped: 'Server did not save the place',
+    failed: 'Server did not confirm the place',
+  },
+  forgetPlaces: {
+    ok: 'Server removed the saved places',
+    skipped: 'Server removed nothing',
+    failed: 'Server did not confirm the removal',
+  },
   deleteTrips: {
     ok: 'Server deleted the history',
     skipped: 'Server deleted nothing',
@@ -175,9 +218,7 @@ export function transition(
     case 'command': {
       const said = normalize(action.text)
       if (!said) return state
-      const index = step.choices.findIndex((choice) =>
-        [choice.label, ...(choice.say ?? [])].some((phrase) => normalize(phrase) === said),
-      )
+      const index = matchChoice(step, said)
       if (index >= 0) {
         const choice = step.choices[index]
         const again = state.heard?.stepId === state.stepId && state.heard.index === index
@@ -195,9 +236,7 @@ export function transition(
       if (NOTICE_PHRASES.includes(said)) {
         return respond(state, action.text.trim(), `${DISCLAIMER} ${HEALTH_DATA_NOTICE}`, undefined)
       }
-      // Asking for help works from any active step, unless there is no network to send it.
-      const active = step.status === 'guiding' || step.status === 'confirm'
-      if (said === 'help' && active && step.simulated !== 'network loss' && scenario.steps.help) {
+      if (said === 'help' && offersHelp(scenario, step)) {
         return follow(scenario, state, { to: 'help' }, data, { actor: 'user', text: 'Help' })
       }
       const options = [...step.choices.map((choice) => choice.label), 'Repeat'].join(', ')
