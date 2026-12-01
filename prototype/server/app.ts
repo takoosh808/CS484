@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import express from 'express'
-import { createStore, invalidFields } from './store.ts'
+import { createStore, invalidFields, isDestination, isSchedule } from './store.ts'
 
 export function createApp(options: { storeFile: string; staticDir?: string }) {
   const store = createStore(options.storeFile)
@@ -23,6 +23,28 @@ export function createApp(options: { storeFile: string; staticDir?: string }) {
       return
     }
     res.json(store.update(patch))
+  })
+
+  app.post('/api/user/trips', (req, res) => {
+    const destination: unknown = req.body?.destination
+    if (!isDestination(destination)) {
+      res.status(400).json({ error: 'Send a destination of 1 to 40 characters.' })
+      return
+    }
+    res.json(store.recordTrip(destination))
+  })
+
+  app.put('/api/user/schedule', (req, res) => {
+    const entries: unknown = req.body?.entries
+    if (!isSchedule(entries)) {
+      res.status(400).json({ error: 'Send 1 to 10 destinations of 1 to 40 characters.' })
+      return
+    }
+    res.json(store.importSchedule(entries))
+  })
+
+  app.delete('/api/user/trips', (_req, res) => {
+    res.json(store.deleteTrips())
   })
 
   app.post('/api/reset', (_req, res) => {

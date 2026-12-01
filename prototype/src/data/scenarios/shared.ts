@@ -23,6 +23,7 @@ export function arrivedStep(room: string, map: MapState, side: string, restart: 
     speech: `You have arrived. ${room} is on your ${side}.`,
     haptic: 'arrived',
     map,
+    visit: room,
     choices: [restart],
     assumptions: ['SIM-1', 'SIM-2'],
     requirements: ['FR-4', 'NFR-3'],
@@ -56,7 +57,10 @@ export function leg({ id, next, extraEvents = [], map, ...rest }: Leg): Record<s
       ...rest,
       status: 'guiding',
       map,
-      choices: [stopGuidance],
+      // Help is one press away while walking (WRS NFR-6).
+      choices: [{ ...getHelp, primary: false }, stopGuidance],
+      assumptions: rest.haptic ? rest.assumptions : [...rest.assumptions, 'DEC-21'],
+      requirements: [...rest.requirements, 'NFR-6'],
       events: [...(next ? [next] : []), ...extraEvents, { label: 'Location becomes uncertain', to: lost }],
     },
     [lost]: {
@@ -65,6 +69,7 @@ export function leg({ id, next, extraEvents = [], map, ...rest }: Leg): Record<s
       detail: 'Your location is uncertain. Stay where you are.',
       speech: 'I am not sure where you are. Guidance is paused. Stay where you are. You can get help or stop.',
       map: unknown,
+      simulated: 'location loss',
       choices: [getHelp, stopGuidance],
       events: [{ label: 'Location is confirmed again', to: found }],
       assumptions: ['DEC-1', 'SIM-1', 'ASM-8'],

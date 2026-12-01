@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 import type { Action, LogEntry, Scenario, Step } from '../engine/types.ts'
+import type { Sample } from '../latency.ts'
 import { speechAvailable } from '../speech.ts'
 import { FloorPlan } from './FloorPlan.tsx'
+import { ResponseTimes } from './ResponseTimes.tsx'
 
 const actors: Record<LogEntry['actor'], string> = { user: 'User', theia: 'THEIA', simulation: 'Simulation' }
 
@@ -16,6 +18,7 @@ interface Props {
   onSpeechChange: (on: boolean) => void
   onAction: (action: Action) => void
   onReset: () => void
+  samples: Sample[]
 }
 
 export function PresenterPanel(props: Props) {
@@ -34,24 +37,54 @@ export function PresenterPanel(props: Props) {
 
       <label htmlFor="scenario">Scenario</label>
       <select id="scenario" value={scenario.id} onChange={(e) => props.onSelect(e.target.value)}>
-        {scenarios.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.title}
-          </option>
+        {[
+          { label: 'Phase I scenarios', list: scenarios.filter((s) => s.asIs) },
+          { label: 'Phase II WRS tests', list: scenarios.filter((s) => s.wrsTest) },
+          { label: 'More requirement demos', list: scenarios.filter((s) => s.demo) },
+        ].map((group) => (
+          <optgroup key={group.label} label={group.label}>
+            {group.list.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
 
       {/* Open when a scenario begins, then folds away so the controls stay in view. */}
       <details key={scenario.id} open={props.atStart}>
-        <summary>Before THEIA (as-is)</summary>
-        <p>
-          {scenario.asIs.user}. Goal: {scenario.asIs.goal}.
-        </p>
-        <ol className="story">
-          {scenario.asIs.story.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ol>
+        {scenario.wrsTest ? (
+          <>
+            <summary>What this test checks</summary>
+            <p>WRS scenario: {scenario.wrsTest.scenario}.</p>
+            <p>
+              <strong>Expected: {scenario.wrsTest.expected}.</strong>
+            </p>
+            <p>{scenario.wrsTest.howToRun}</p>
+            <p className="note">Requirements: {scenario.wrsTest.requirements}</p>
+          </>
+        ) : scenario.demo ? (
+          <>
+            <summary>What this demo shows</summary>
+            <p>{scenario.demo.howToRun}</p>
+            <p className="note">Requirements: {scenario.demo.requirements}</p>
+          </>
+        ) : (
+          scenario.asIs && (
+            <>
+              <summary>Before THEIA (as-is)</summary>
+              <p>
+                {scenario.asIs.user}. Goal: {scenario.asIs.goal}.
+              </p>
+              <ol className="story">
+                {scenario.asIs.story.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ol>
+            </>
+          )
+        )}
       </details>
 
       <h3>Make something happen</h3>
@@ -85,6 +118,8 @@ export function PresenterPanel(props: Props) {
       <button type="button" onClick={props.onReset}>
         Reset demo
       </button>
+
+      <ResponseTimes samples={props.samples} />
 
       <h3 id="activity-heading">Activity</h3>
       <ol className="log" ref={logList} tabIndex={0} aria-labelledby="activity-heading">

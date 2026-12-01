@@ -1,4 +1,5 @@
-import type { Choice, MapState, Point, Scenario, Step } from '../../engine/types.ts'
+import type { Choice, MapState, Point, Scenario, Step, StepContext, StepDefinition } from '../../engine/types.ts'
+import type { Preferences } from '../user.ts'
 import { places, roomName, type Floor } from '../building.ts'
 import { floorSteps, type Transfer } from './floors.ts'
 import { helpSteps } from './help.ts'
@@ -67,24 +68,33 @@ function routeReady(room: string, via: string, start: string, route: Point[]): S
   }
 }
 
+export const preferenceNote = (route: Preferences['floorRoute']) =>
+  route === 'ask' ? '' : ` Your saved preference is the ${route}.`
+
 /** For a room on another floor: choose elevator or stairs, then confirm the route. */
-function transferChoice(floor: Floor): Record<string, Step> {
+function transferChoice(floor: Floor): Record<string, StepDefinition> {
   const room = roomName(floor)
   return {
-    [`transfer_${floor}`]: {
+    [`transfer_${floor}`]: ({ saved }: StepContext): Step => ({
       status: 'confirm',
       title: 'Elevator or stairs?',
       detail: `${room} is on floor ${floor}.`,
-      speech: `${room} is on floor ${floor}. Would you like the elevator or the stairs?`,
+      speech: `${room} is on floor ${floor}. Would you like the elevator or the stairs?${preferenceNote(saved.floorRoute)}`,
       map: onGround(places.entrance),
+      // Only a saved preference highlights a choice. The user still decides.
       choices: [
-        { label: 'Elevator', to: `ready_elevator_${floor}`, say: ['take the elevator'], primary: false },
-        { label: 'Stairs', to: `ready_stairs_${floor}`, say: ['take the stairs'] },
+        {
+          label: 'Elevator',
+          to: `ready_elevator_${floor}`,
+          say: ['take the elevator'],
+          primary: saved.floorRoute === 'elevator',
+        },
+        { label: 'Stairs', to: `ready_stairs_${floor}`, say: ['take the stairs'], primary: saved.floorRoute === 'stairs' },
         { label: 'Cancel', to: 'stopped', say: ['stop'], exit: true },
       ],
       assumptions: ['DEC-6', 'ASM-6'],
       requirements: ['FR-3', 'FR-6'],
-    },
+    }),
     [`ready_elevator_${floor}`]: routeReady(room, ' by elevator', `elevatorWalk_${floor}`, routeTo('elevator')),
     [`ready_stairs_${floor}`]: routeReady(room, ' by the stairs', `stairsWalk_${floor}`, routeTo('stairs')),
   }
@@ -118,6 +128,7 @@ export const classroom: Scenario = {
     },
     unknownStart: {
       status: 'paused',
+      simulated: 'location loss',
       title: 'Guidance cannot start',
       detail: 'THEIA needs a known starting point.',
       speech: 'I cannot start guidance without knowing where you are. You can try again or get help.',
@@ -133,7 +144,7 @@ export const classroom: Scenario = {
       speech: 'Which classroom do you need?',
       map: onGround(places.entrance),
       choices: [...roomChoices, { label: 'Room 4', to: 'unclear', say: ['4', 'room four', 'four'] }],
-      assumptions: ['ASM-1', 'ASM-9', 'ASM-17', 'SIM-3'],
+      assumptions: ['ASM-1', 'ASM-9', 'ASM-17', 'SIM-3', 'DEC-23'],
       requirements: ['FR-1'],
     },
     unclear: {
@@ -183,6 +194,7 @@ export const classroom: Scenario = {
     }),
     missedTurn: {
       status: 'paused',
+      simulated: 'location loss',
       title: 'Missed turn',
       detail: 'Directions are paused. Stay where you are.',
       speech:
@@ -198,6 +210,7 @@ export const classroom: Scenario = {
     },
     missedUnsure: {
       status: 'paused',
+      simulated: 'location loss',
       title: 'Guidance paused',
       detail: 'Your location is not confirmed.',
       speech: 'I will not give directions until your location is confirmed. You can get help or stop.',

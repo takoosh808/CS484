@@ -22,7 +22,10 @@ const speedName = (p: Preferences) => `speed ${p.speechRate}x`
 const vibrationName = (p: Preferences) => (p.vibration === 'off' ? 'vibration off' : `${p.vibration} vibration`)
 const textName = (p: Preferences) => `text ${p.textScale * 100}%`
 
-const describers = [volumeName, repeatName, speedName, vibrationName, textName]
+const routeName = (p: Preferences) => `route ${p.floorRoute}`
+const ROUTES: Preferences['floorRoute'][] = ['ask', 'elevator', 'stairs']
+
+const describers = [volumeName, repeatName, speedName, vibrationName, textName, routeName]
 
 /** The settings that differ from the saved ones, in words. */
 export function changes({ saved, draft }: StepContext): string[] {
@@ -42,7 +45,7 @@ const louder = change((p) => ({ volume: nudge(VOLUME_LEVELS, p.volume, 1) }))
 const fewer = change(() => ({ repetition: 'fewer' }))
 
 const cancel: Choice = { label: 'Cancel', to: 'cancelled', say: ['stop'], update: () => null, exit: true }
-const preview: Choice = { label: 'Preview changes', to: 'preview', say: ['preview'], primary: true }
+const preview: Choice = { label: 'Preview', to: 'preview', say: ['preview changes'], primary: true }
 
 const common = { assumptions: ['DEC-13', 'SIM-4'], requirements: ['NFR-5'] }
 
@@ -83,24 +86,26 @@ function more(context: StepContext): Step {
   const { draft } = context
   const stay = (label: string, update: DraftUpdate, say?: string[]): Choice => ({ label, to: 'more', update, say })
   const nextVibration = VIBRATIONS[(VIBRATIONS.indexOf(draft.vibration) + 1) % VIBRATIONS.length]
+  const nextRoute = ROUTES[(ROUTES.indexOf(draft.floorRoute) + 1) % ROUTES.length]
   return {
     status: 'confirm',
     title: 'More settings',
     speech: changes(context).length
       ? proposal(context)
-      : `Now ${speedName(draft)}, ${vibrationName(draft)}, ${textName(draft)}.`,
+      : `Speed ${draft.speechRate}x, ${vibrationName(draft)}, ${textName(draft)}, ${routeName(draft)}.`,
     choices: [
       stay('Faster', change((p) => ({ speechRate: nudge(SPEEDS, p.speechRate, 1) }))),
       stay('Slower', change((p) => ({ speechRate: nudge(SPEEDS, p.speechRate, -1) }))),
       stay('Larger text', change((p) => ({ textScale: nudge(TEXT_SCALES, p.textScale, 1) }))),
       stay('Smaller text', change((p) => ({ textScale: nudge(TEXT_SCALES, p.textScale, -1) }))),
       stay('Vibration', change(() => ({ vibration: nextVibration })), ['change vibration']),
+      stay('Floor route', change(() => ({ floorRoute: nextRoute })), ['change floor route']),
       { label: 'Back', to: 'adjust' },
       preview,
       cancel,
     ],
     assumptions: [...common.assumptions, 'DEC-15', 'SIM-9'],
-    requirements: ['NFR-2', 'NFR-5'],
+    requirements: ['FR-6', 'NFR-2', 'NFR-5'],
   }
 }
 
@@ -120,7 +125,7 @@ function previewStep(context: StepContext): Step {
       { label: 'Change settings', to: 'adjust', say: ['change'] },
       cancel,
     ],
-    assumptions: ['DEC-13', 'DEC-14', 'SIM-8', 'ASM-15'],
+    assumptions: ['DEC-13', 'DEC-14', 'DEC-21', 'ASM-15'],
     requirements: ['NFR-5'],
   }
 }
@@ -165,7 +170,7 @@ export const settings: Scenario = {
       title: 'Saving…',
       speech: 'Saving your settings.',
       previewDraft: true,
-      save: { ok: 'saved', failed: 'saveFailed' },
+      request: { kind: 'savePreferences', ok: 'saved', failed: 'saveFailed' },
       choices: [],
       ...common,
     },

@@ -24,7 +24,7 @@ This repository contains the requirements engineering documentation, project pla
 - **Process Modeling:** Describes the team's requirements engineering process with an IDEF0 diagram.
 - **Revised Project Plan:** Updates scope, roles, risks, and milestones for Phase II.
 - **Safety Decisions:** Suspends turn-by-turn guidance when location is uncertain, requires consent before sharing information, and clearly labels simulated events.
-- **Simulated Prototype (in development):** A web application that presents THEIA as a mobile device on a desktop. It includes a phone simulator, presenter controls with a floor plan, an assumptions view, and a local test user. All four slide scenarios are playable with their possible problems: the classroom trip (with Room 40, Room 140, and Room 240 on floors 0 to 2, reached by elevator or stairs, with a floor choice along the way), the blocked hallway, the lost visitor with a simulated help request, and guidance settings that the user previews before saving. The WRS demonstration tests are next. See [prototype/README.md](prototype/README.md) to run it.
+- **Simulated Prototype (in development):** A web application that presents THEIA as a mobile device on a desktop. It includes a phone simulator, presenter controls with a floor plan, an assumptions view, and a local test user. All four slide scenarios are playable with their possible problems: the classroom trip (with Room 40, Room 140, and Room 240 on floors 0 to 2, reached by elevator or stairs, with a floor choice along the way), the blocked hallway, the lost visitor with a simulated help request, and guidance settings that the user previews before saving. The WRS demonstration tests T01 to T08 are available as separate scenarios, and the team lead reported that the manual T07 screen reader check passed. A separate panel reports this computer's camera, microphone, motion sensor, and network status. A [requirement coverage table](prototype/docs/requirements-coverage.md) shows which of FR-1 to FR-15 and NFR-1 to NFR-13 are built, simulated, or different from the WRS wording. See [prototype/README.md](prototype/README.md) to run it.
 
 ## Project Objectives
 
@@ -59,6 +59,7 @@ Our project objectives include:
 ### Voice and Audio Accessibility
 
 - Voice-based navigation instructions.
+- Optional push-to-talk voice commands, with a second confirmation before sending a help request or deleting history.
 - Adjustable volume, instruction repetition, and speech speed.
 - Spoken confirmation of user actions.
 - Compatibility with screen readers as a design goal.
@@ -74,6 +75,7 @@ Our project objectives include:
 
 - Use a stored map and route when the network is unavailable, as long as location information remains reliable.
 - Keep location sharing and routine tracking off unless the user turns them on.
+- With routine tracking on, suggest a next destination from an imported schedule or repeated trips, without starting guidance.
 - Let the user cancel a simulated possible-fall alert before any contact is attempted.
 - Clearly label simulated events.
 

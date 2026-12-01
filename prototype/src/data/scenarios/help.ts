@@ -28,7 +28,7 @@ export function helpSteps(reminder = '', map?: MapState): Record<string, Step> {
     primary: false,
   })
   const cancel = (to: string) => ({ label: 'Cancel', to, say: ['stop'], exit: true })
-  const base = { status: 'paused' as const, map }
+  const base = { status: 'paused' as const, map, simulated: 'help request' as const }
 
   const steps: Record<string, Step> = {
     help: {
@@ -41,12 +41,12 @@ export function helpSteps(reminder = '', map?: MapState): Record<string, Step> {
       ),
       choices: [...contacts.map(choose), cancel('helpCancelled')],
       assumptions: ['SIM-6', 'ASM-14', 'DEC-10'],
-      requirements: ['FR-7', 'FR-12'],
+      requirements: ['FR-7', 'FR-12', 'NFR-6'],
     },
     helpCancelled: {
       ...base,
       title: 'No request sent',
-      detail: 'No one was contacted.',
+      detail: 'Status: not sent.',
       speech: say('I did not contact anyone. Guidance stays paused.'),
       choices: [getHelp, stopGuidance],
       assumptions: ['DEC-11', 'DEC-12'],
@@ -55,7 +55,7 @@ export function helpSteps(reminder = '', map?: MapState): Record<string, Step> {
     helpEnded: {
       ...base,
       title: 'Help attempt ended',
-      detail: 'A contact may already have your request.',
+      detail: 'Status: ended. A contact may have it.',
       speech: say(
         'The help attempt has ended. A contact may already have received your request. Guidance stays paused.',
       ),
@@ -76,16 +76,17 @@ export function helpSteps(reminder = '', map?: MapState): Record<string, Step> {
         `You chose ${contact.name}. Do you want to request help? Say confirm, or confirm and share my location.`,
       ),
       choices: [
-        { label: 'Confirm request', to: `helpCalling${contact.key}`, say: ['confirm', 'yes'] },
+        { label: 'Confirm request', to: `helpCalling${contact.key}`, say: ['confirm', 'yes'], guarded: true },
         {
           label: 'Confirm + share',
           to: `helpCalling${contact.key}Shared`,
           say: ['confirm and share my location', 'confirm and share location'],
+          guarded: true,
         },
         { label: 'Change contact', to: 'help', say: ['wrong contact'] },
         cancel('helpCancelled'),
       ],
-      assumptions: ['DEC-9', 'DEC-10', 'ASM-14'],
+      assumptions: ['DEC-9', 'DEC-10', 'DEC-23', 'ASM-14'],
       requirements: ['FR-12', 'NFR-9'],
     }
 
@@ -97,7 +98,7 @@ export function helpSteps(reminder = '', map?: MapState): Record<string, Step> {
       steps[`helpCalling${suffix}`] = {
         ...base,
         title: 'Connecting',
-        detail: `Not connected yet. ${location}`,
+        detail: `Status: attempting. ${shared ? 'Location included.' : 'No location.'}`,
         speech: say(`Connecting to ${contact.name}. You are not connected yet. ${location}`),
         choices: [{ label: 'Cancel request', to: 'helpEnded', say: ['cancel', 'stop'], exit: true }],
         events: [
@@ -110,7 +111,7 @@ export function helpSteps(reminder = '', map?: MapState): Record<string, Step> {
       steps[`helpConnected${suffix}`] = {
         ...base,
         title: 'Connected',
-        detail: 'Describe any landmarks you notice.',
+        detail: 'Status: connected.',
         speech: say(
           `You are connected to ${contact.name}. Describe any landmarks you notice. Being connected does not mean they know where you are.`,
         ),
@@ -123,7 +124,7 @@ export function helpSteps(reminder = '', map?: MapState): Record<string, Step> {
     steps[`helpFailed${contact.key}`] = {
       ...base,
       title: 'Did not connect',
-      detail: 'No one has answered.',
+      detail: 'Status: failed. No answer.',
       speech: say(
         `The request to ${contact.name} did not connect. No one has answered. You can try another contact or cancel.`,
       ),

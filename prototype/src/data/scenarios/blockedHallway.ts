@@ -77,6 +77,7 @@ export const blockedHallway: Scenario = {
       speech:
         'The hallway ahead is blocked. Stop here. I know another route. It goes back to the corner and uses the north hallway. Do you want to use that route?',
       haptic: 'obstacle',
+      simulated: 'obstacle',
       map: map(places.inWestHall),
       choices: [
         { label: 'Use that route', to: 'back', say: ['yes'] },
@@ -103,6 +104,7 @@ export const blockedHallway: Scenario = {
       speech:
         'The hallway ahead is blocked. Stop here. I cannot give you a route around it. You can get help or stop guidance.',
       haptic: 'obstacle',
+      simulated: 'obstacle',
       map: map(places.inWestHall, { route: undefined }),
       choices: [getHelp, stopGuidance],
       assumptions: ['SIM-7', 'ASM-11', 'SIM-2'],

@@ -7,12 +7,23 @@ export interface Preferences {
   textScale: number
   shareLocation: boolean
   trackRoutines: boolean
+  /** How to change floors. "ask" means THEIA highlights neither. */
+  floorRoute: 'ask' | 'elevator' | 'stairs'
+}
+
+/** One entry in the optional routine history. */
+export interface Trip {
+  destination: string
+  at: string
 }
 
 export interface User {
   id: string
   name: string
   preferences: Preferences
+  trips: Trip[]
+  /** An imported daily schedule of destinations. */
+  schedule: string[]
 }
 
 /** Sharing and routine tracking start off (Phase II WRS NFR-9). */
@@ -27,5 +38,8 @@ export const defaultUser = (): User => ({
     textScale: 1,
     shareLocation: false,
     trackRoutines: false,
+    floorRoute: 'ask',
   },
+  trips: [],
+  schedule: [],
 })

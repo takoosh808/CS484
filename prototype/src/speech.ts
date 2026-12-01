@@ -4,12 +4,13 @@ export function stopSpeaking() {
   if (speechAvailable) window.speechSynthesis.cancel()
 }
 
-export function speak(text: string, options: { volume: number; rate: number }) {
+export function speak(text: string, options: { volume: number; rate: number; onStart?: () => void }) {
   if (!speechAvailable) return
   stopSpeaking() // A new instruction replaces the old one. Stale directions must not keep playing.
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.volume = options.volume
   utterance.rate = options.rate
   utterance.lang = 'en-US'
+  utterance.onstart = options.onStart ?? null
   window.speechSynthesis.speak(utterance)
 }

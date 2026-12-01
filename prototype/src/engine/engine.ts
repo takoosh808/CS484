@@ -1,10 +1,31 @@
-import { defaultUser, type Preferences } from '../data/user.ts'
-import type { Action, DraftUpdate, LogEntry, Scenario, SessionState, Step, StepContext } from './types.ts'
+import { DISCLAIMER, HEALTH_DATA_NOTICE, NOTICE_PHRASES } from '../data/safety.ts'
+import { defaultUser } from '../data/user.ts'
+import type {
+  Action,
+  BackendRequest,
+  DraftUpdate,
+  LogEntry,
+  Outcome,
+  Scenario,
+  SessionState,
+  Step,
+  StepContext,
+  UserData,
+} from './types.ts'
 
 export const REPEAT_PHRASES = ['repeat', 'say that again']
+export const SENSOR_PHRASES = ['sensor status', 'check sensors']
+
+const NO_SENSOR_REPORT =
+  'No sensors on this computer have been checked. Use the sensor panel to check them. Obstacles and falls in this prototype are simulated.'
 
 export const normalize = (text: string) =>
   text.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim()
+
+export const defaultData = (): UserData => ({ preferences: defaultUser().preferences, trips: 0 })
+
+/** Walking instructions may be repeated. Turn cues and warnings are never repeated on a timer. */
+export const canRemind = (step: Step) => step.status === 'guiding' && !step.haptic
 
 export function getStep(
   scenario: Scenario,
@@ -16,13 +37,19 @@ export function getStep(
   return typeof step === 'function' ? step(context) : step
 }
 
-export function defaultContext(saved: Preferences = defaultUser().preferences): StepContext {
-  return { saved, draft: saved }
+export function defaultContext(data: UserData = defaultData()): StepContext {
+  return {
+    saved: data.preferences,
+    draft: data.preferences,
+    trips: data.trips,
+    schedule: data.schedule ?? 0,
+    suggestion: data.suggestion ?? null,
+  }
 }
 
-export const contextFor = (state: SessionState, saved: Preferences): StepContext => ({
-  saved,
-  draft: state.draft ?? saved,
+export const contextFor = (state: SessionState, data: UserData): StepContext => ({
+  ...defaultContext(data),
+  draft: state.draft ?? data.preferences,
 })
 
 function append(log: LogEntry[], ...entries: Omit<LogEntry, 'id'>[]): LogEntry[] {
@@ -33,9 +60,9 @@ function append(log: LogEntry[], ...entries: Omit<LogEntry, 'id'>[]): LogEntry[]
 export function createSession(
   scenario: Scenario,
   utteranceId = 1,
-  saved: Preferences = defaultUser().preferences,
+  data: UserData = defaultData(),
 ): SessionState {
-  const step = getStep(scenario, scenario.start, defaultContext(saved))
+  const step = getStep(scenario, scenario.start, defaultContext(data))
   return {
     stepId: scenario.start,
     draft: null,
@@ -44,16 +71,16 @@ export function createSession(
   }
 }
 
-/** Moves along a button, command or event, applying any change to the draft first. */
+/** Moves along a link, applying any change to the draft first. */
 function follow(
   scenario: Scenario,
   state: SessionState,
   link: { to: string; update?: DraftUpdate },
-  saved: Preferences,
+  data: UserData,
   cause: Omit<LogEntry, 'id'>,
 ): SessionState {
-  const draft = link.update ? link.update(contextFor(state, saved)) : state.draft
-  const step = getStep(scenario, link.to, { saved, draft: draft ?? saved })
+  const draft = link.update ? link.update(contextFor(state, data)) : state.draft
+  const step = getStep(scenario, link.to, contextFor({ ...state, draft }, data))
   return {
     stepId: link.to,
     draft,
@@ -71,34 +98,77 @@ function respond(
 ): SessionState {
   return {
     ...state,
+    heard: undefined,
     utterance: { id: state.utterance.id + 1, text: reply, haptic },
     log: append(state.log, { actor: 'user', text: said }, { actor: 'theia', text: reply }),
   }
+}
+
+const serverReplies: Record<BackendRequest['kind'], Record<Outcome, string>> = {
+  savePreferences: {
+    ok: 'Server saved the settings',
+    skipped: 'Server did not save the settings',
+    failed: 'Server did not confirm the settings',
+  },
+  recordTrip: {
+    ok: 'Server saved the trip to history',
+    skipped: 'Server saved nothing because tracking is off',
+    failed: 'Server did not confirm the trip',
+  },
+  importSchedule: {
+    ok: 'Server saved the schedule',
+    skipped: 'Server saved nothing because tracking is off',
+    failed: 'Server did not confirm the schedule',
+  },
+  deleteTrips: {
+    ok: 'Server deleted the history',
+    skipped: 'Server deleted nothing',
+    failed: 'Server did not confirm the deletion',
+  },
 }
 
 export function transition(
   scenario: Scenario,
   state: SessionState,
   action: Action,
-  saved: Preferences = defaultUser().preferences,
+  data: UserData = defaultData(),
 ): SessionState {
-  const step = getStep(scenario, state.stepId, contextFor(state, saved))
+  const step = getStep(scenario, state.stepId, contextFor(state, data))
 
   switch (action.type) {
     case 'choose': {
       const choice = step.choices[action.index]
-      return choice ? follow(scenario, state, choice, saved, { actor: 'user', text: choice.label }) : state
+      return choice ? follow(scenario, state, choice, data, { actor: 'user', text: choice.label }) : state
     }
     case 'event': {
       const event = step.events?.[action.index]
-      return event ? follow(scenario, state, event, saved, { actor: 'simulation', text: event.label }) : state
+      return event ? follow(scenario, state, event, data, { actor: 'simulation', text: event.label }) : state
     }
-    case 'saveResult': {
-      // A late answer for a save the user has already left must not move them.
-      if (!step.save) return state
-      const link = action.ok ? { to: step.save.ok, update: () => null } : { to: step.save.failed }
-      const cause = action.ok ? 'Server saved the settings' : 'Server did not save the settings'
-      return follow(scenario, state, link, saved, { actor: 'simulation', text: cause })
+    case 'requestResult': {
+      // A late answer for a request the user has already left must not move them.
+      const { request } = step
+      if (!request) return state
+      const to = action.outcome === 'skipped' ? (request.skipped ?? request.failed) : request[action.outcome]
+      const saved = request.kind === 'savePreferences' && action.outcome === 'ok'
+      return follow(scenario, state, { to, update: saved ? () => null : undefined }, data, {
+        actor: 'simulation',
+        text: serverReplies[request.kind][action.outcome],
+      })
+    }
+    case 'timeout': {
+      if (!step.timeout || action.stepId !== state.stepId) return state
+      return follow(scenario, state, step.timeout, data, {
+        actor: 'simulation',
+        text: `No answer within ${step.timeout.seconds} seconds`,
+      })
+    }
+    case 'remind': {
+      if (!canRemind(step) || action.stepId !== state.stepId) return state
+      return {
+        ...state,
+        utterance: { id: state.utterance.id + 1, text: step.speech },
+        log: append(state.log, { actor: 'theia', text: `Reminder: ${step.speech}` }),
+      }
     }
     case 'repeat':
       return respond(state, 'Repeat', step.speech, step.haptic)
@@ -108,8 +178,28 @@ export function transition(
       const index = step.choices.findIndex((choice) =>
         [choice.label, ...(choice.say ?? [])].some((phrase) => normalize(phrase) === said),
       )
-      if (index >= 0) return transition(scenario, state, { type: 'choose', index }, saved)
-      if (REPEAT_PHRASES.includes(said)) return transition(scenario, state, { type: 'repeat' }, saved)
+      if (index >= 0) {
+        const choice = step.choices[index]
+        const again = state.heard?.stepId === state.stepId && state.heard.index === index
+        // One misheard word must not send a request or delete anything.
+        if (action.source === 'voice' && choice.guarded && !again) {
+          const ask = `I heard "${choice.label}". To be sure, say it again, or press the button.`
+          return { ...respond(state, action.text.trim(), ask, undefined), heard: { stepId: state.stepId, index } }
+        }
+        return transition(scenario, state, { type: 'choose', index }, data)
+      }
+      if (REPEAT_PHRASES.includes(said)) return transition(scenario, state, { type: 'repeat' }, data)
+      if (SENSOR_PHRASES.includes(said)) {
+        return respond(state, action.text.trim(), data.sensorReport ?? NO_SENSOR_REPORT, undefined)
+      }
+      if (NOTICE_PHRASES.includes(said)) {
+        return respond(state, action.text.trim(), `${DISCLAIMER} ${HEALTH_DATA_NOTICE}`, undefined)
+      }
+      // Asking for help works from any active step, unless there is no network to send it.
+      const active = step.status === 'guiding' || step.status === 'confirm'
+      if (said === 'help' && active && step.simulated !== 'network loss' && scenario.steps.help) {
+        return follow(scenario, state, { to: 'help' }, data, { actor: 'user', text: 'Help' })
+      }
       const options = [...step.choices.map((choice) => choice.label), 'Repeat'].join(', ')
       // An unrecognized command must never move the user or vibrate like a direction.
       return respond(

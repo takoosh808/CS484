@@ -9,24 +9,25 @@ import type { Point, Scenario, SessionState } from '../src/engine/types.ts'
 import { invalidFields } from '../server/store.ts'
 
 const saved = defaultUser().preferences
+const data = (preferences: Preferences) => ({ preferences, trips: 0 })
 
 /** Each line is something the user says, or "!" followed by a presenter event. */
 function play(scenario: Scenario, lines: string[], from = createSession(scenario), prefs = saved): SessionState {
   return lines.reduce((state, line) => {
     if (!line.startsWith('!')) {
-      const next = transition(scenario, state, { type: 'command', text: line }, prefs)
+      const next = transition(scenario, state, { type: 'command', text: line }, data(prefs))
       if (next.utterance.text.startsWith("I didn't understand")) throw new Error(`"${line}" at ${state.stepId}`)
       return next
     }
-    const events = getStep(scenario, state.stepId, contextFor(state, prefs)).events ?? []
+    const events = getStep(scenario, state.stepId, contextFor(state, data(prefs))).events ?? []
     const index = events.findIndex((event) => event.label === line.slice(1))
     if (index < 0) throw new Error(`no event "${line}" at ${state.stepId}`)
-    return transition(scenario, state, { type: 'event', index }, prefs)
+    return transition(scenario, state, { type: 'event', index }, data(prefs))
   }, from)
 }
 
 const now = (scenario: Scenario, state: SessionState, prefs = saved) =>
-  getStep(scenario, state.stepId, contextFor(state, prefs))
+  getStep(scenario, state.stepId, contextFor(state, data(prefs)))
 const labels = (scenario: Scenario, state: SessionState) => now(scenario, state).choices.map((c) => c.label)
 
 const direction = /\b(walk|turn)\b.*\b(steps|left|right|now|around|corner|hallway)\b/i
@@ -198,7 +199,7 @@ describe('guidance settings (Phase I scenario 4)', () => {
 
   it('keeps the previous settings when a choice is not understood', () => {
     const before = play(settings, [...edit, 'louder'])
-    const after = transition(settings, before, { type: 'command', text: 'purple' }, saved)
+    const after = transition(settings, before, { type: 'command', text: 'purple' }, data(saved))
     expect(after.utterance.text).toContain('Please say it again')
     expect(after.draft).toEqual(before.draft)
     expect(after.stepId).toBe('adjust')
@@ -224,14 +225,14 @@ describe('guidance settings (Phase I scenario 4)', () => {
     const saving = play(settings, [...edit, 'louder', 'preview', 'save'])
     expect(saving.utterance.text).not.toMatch(/are saved/)
     const stored = draftOf(saving)
-    const done = transition(settings, saving, { type: 'saveResult', ok: true }, stored)
+    const done = transition(settings, saving, { type: 'requestResult', outcome: 'ok' }, data(stored))
     expect(done.utterance.text).toContain('Your settings are saved: volume level 4 of 5')
     expect(done.draft).toBeNull()
   })
 
   it('keeps the draft and says so when a save is not confirmed', () => {
     const saving = play(settings, [...edit, 'louder', 'preview', 'save'])
-    const failed = transition(settings, saving, { type: 'saveResult', ok: false }, saved)
+    const failed = transition(settings, saving, { type: 'requestResult', outcome: 'failed' }, data(saved))
     expect(failed.utterance.text).toContain('could not confirm')
     expect(draftOf(failed).volume).toBe(0.8)
     expect(play(settings, ['try again'], failed).stepId).toBe('saving')
@@ -239,7 +240,7 @@ describe('guidance settings (Phase I scenario 4)', () => {
 
   it('ignores a save result when nothing is being saved', () => {
     const state = play(settings, edit)
-    expect(transition(settings, state, { type: 'saveResult', ok: true }, saved)).toBe(state)
+    expect(transition(settings, state, { type: 'requestResult', outcome: 'ok' }, data(saved))).toBe(state)
   })
 
   it('sends a caretaker choice to preview for the user to approve', () => {

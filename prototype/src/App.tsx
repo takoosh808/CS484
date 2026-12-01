@@ -1,20 +1,53 @@
 import { useEffect, useRef, useState } from 'react'
 import { defaultUser, type User } from './data/user.ts'
-import { getUser, resetUser, savePreferences } from './api.ts'
+import { deleteTrips, getUser, importSchedule, recordTrip, resetUser, savePreferences } from './api.ts'
 import { AssumptionsPanel } from './components/AssumptionsPanel.tsx'
 import { PhoneScreen } from './components/PhoneScreen.tsx'
 import { PresenterPanel } from './components/PresenterPanel.tsx'
+import { SensorPanel } from './components/SensorPanel.tsx'
+import { SAMPLE_SCHEDULE, suggestNext } from './data/routine.ts'
 import { scenarios } from './data/scenarios/index.ts'
-import { contextFor, createSession, getStep, transition } from './engine/engine.ts'
-import type { Action, Scenario } from './engine/types.ts'
+import { canRemind, contextFor, createSession, getStep, transition } from './engine/engine.ts'
+import type { Action, BackendRequest, Outcome, Scenario, UserData } from './engine/types.ts'
+import type { Sample } from './latency.ts'
+import { describeSensors, type SensorReport, unchecked } from './sensors.ts'
 import { speak, stopSpeaking } from './speech.ts'
+import { useVoice } from './voice.ts'
 
 type Backend = 'loading' | 'connected' | 'unreachable'
 
-const start = (scenario: Scenario, utteranceId?: number, saved?: User['preferences']) => ({
+const start = (scenario: Scenario, utteranceId?: number, data?: UserData) => ({
   scenario,
-  session: createSession(scenario, utteranceId, saved),
+  session: createSession(scenario, utteranceId, data),
 })
+
+/** How long a walking instruction waits before it is repeated, with standard repeats. */
+const REMIND_SECONDS = 10
+
+const dataOf = (user: User): UserData => ({
+  preferences: user.preferences,
+  trips: user.trips.length,
+  schedule: user.schedule.length,
+  suggestion: suggestNext(user),
+})
+
+/** Sends a step's request to the backend and reports how it ended, with the user it returned. */
+async function perform(request: BackendRequest, draft: User['preferences']): Promise<[Outcome, User]> {
+  switch (request.kind) {
+    case 'savePreferences':
+      return ['ok', await savePreferences(draft)]
+    case 'deleteTrips':
+      return ['ok', await deleteTrips()]
+    case 'importSchedule': {
+      const { imported, user } = await importSchedule(SAMPLE_SCHEDULE)
+      return [imported ? 'ok' : 'skipped', user]
+    }
+    case 'recordTrip': {
+      const { recorded, user } = await recordTrip(request.destination!)
+      return [recorded ? 'ok' : 'skipped', user]
+    }
+  }
+}
 
 export function App() {
   const [flow, setFlow] = useState(() => start(scenarios[0]))
@@ -23,14 +56,24 @@ export function App() {
   const [speechOn, setSpeechOn] = useState(true)
   const [focusToken, setFocusToken] = useState(0)
   const spoken = useRef(0)
+  const [samples, setSamples] = useState<Sample[]>([])
+  const [sensors, setSensors] = useState<SensorReport>(unchecked)
+  const [voiceOn, setVoiceOn] = useState(false)
+  const voice = useVoice()
+  /** When the input that led to the next message arrived, for the NFR-13 harness. */
+  const inputAt = useRef<number | null>(null)
+  const measured = useRef(0)
 
   const { scenario, session } = flow
-  const context = contextFor(session, user.preferences)
+  const anyChecked = Object.values(sensors).some((state) => state !== 'not checked' && state !== 'checking')
+  const data: UserData = { ...dataOf(user), sensorReport: anyChecked ? describeSensors(sensors) : undefined }
+  const context = contextFor(session, data)
   const step = getStep(scenario, session.stepId, context)
   // A preview is heard and shown with the proposed settings. Everything else uses the saved ones.
   const active = step.previewDraft ? context.draft : user.preferences
   const { volume, speechRate } = active
-  const saving = Boolean(step.save)
+  const pending = step.request?.kind
+  const waitSeconds = step.timeout?.seconds
 
   useEffect(() => {
     getUser().then(
@@ -42,7 +85,22 @@ export function App() {
     )
   }, [])
 
+  // A new message ends listening: the microphone must not hear THEIA, or answer an older screen.
+  const cancelVoice = voice.cancel
+  useEffect(() => cancelVoice, [session.utterance, cancelVoice])
+
   useEffect(() => {
+    // Measure only messages caused by an input, once each.
+    const started = measured.current === session.utterance.id ? null : inputAt.current
+    measured.current = session.utterance.id
+    inputAt.current = null
+    const category = step.simulated ? 'alert' : 'guidance'
+    const record = (channel: Sample['channel']) => {
+      const ms = performance.now() - started!
+      setSamples((all) => [...all, { category, channel, ms }])
+    }
+    if (started !== null) requestAnimationFrame(() => requestAnimationFrame(() => record('screen')))
+
     if (!speechOn) {
       stopSpeaking()
       return
@@ -50,27 +108,80 @@ export function App() {
     // Speak each utterance once. Changing a setting must not replay an old instruction.
     if (spoken.current === session.utterance.id) return
     spoken.current = session.utterance.id
-    speak(session.utterance.text, { volume, rate: speechRate })
+    speak(session.utterance.text, {
+      volume,
+      rate: speechRate,
+      onStart: started === null ? undefined : () => record('speech'),
+    })
   }, [session.utterance, speechOn, volume, speechRate])
 
-  function act(action: Action, saved = user.preferences) {
-    setFlow((current) => ({ ...current, session: transition(current.scenario, current.session, action, saved) }))
+  // With standard repeats, say a walking instruction once more if the user is still on it.
+  const remind = user.preferences.repetition === 'standard' && canRemind(step) && !voice.listening
+  useEffect(() => {
+    if (!remind) return
+    const stepId = session.stepId
+    const timer = setTimeout(() => {
+      inputAt.current = null
+      setFlow((current) => ({ ...current, session: transition(current.scenario, current.session, { type: 'remind', stepId }, data) }))
+    }, REMIND_SECONDS * 1000)
+    return () => clearTimeout(timer)
+  }, [scenario.id, session.stepId, remind])
+
+  // Reaching a room adds it to the routine history only if the user turned tracking on.
+  const visit = step.visit
+  useEffect(() => {
+    if (!visit || !user.preferences.trackRoutines) return
+    recordTrip(visit).then(
+      ({ user: stored }) => setUser(stored),
+      () => setBackend('unreachable'),
+    )
+  }, [scenario.id, session.stepId, visit])
+
+  function act(action: Action, latest = data) {
+    // A backend answer is not an input, so it is not timed.
+    inputAt.current = action.type === 'requestResult' ? null : performance.now()
+    setFlow((current) => ({ ...current, session: transition(current.scenario, current.session, action, latest) }))
   }
 
   useEffect(() => {
-    if (!saving) return
-    savePreferences(context.draft).then(
-      (stored) => {
+    if (!step.request) return
+    perform(step.request, context.draft).then(
+      ([outcome, stored]) => {
         setUser(stored)
         setBackend('connected')
-        act({ type: 'saveResult', ok: true }, stored.preferences)
+        act({ type: 'requestResult', outcome }, dataOf(stored))
       },
-      () => act({ type: 'saveResult', ok: false }),
+      () => act({ type: 'requestResult', outcome: 'failed' }),
     )
-    // Runs once each time a saving step is entered. The engine ignores a result that arrives too late.
-  }, [saving])
+    // Runs once each time such a step is entered. The engine ignores a result that arrives too late.
+  }, [pending, session.stepId])
+
+  // Leaving the step for any reason cancels its countdown. Repeating the message does not restart it.
+  useEffect(() => {
+    if (!waitSeconds) return
+    const stepId = session.stepId
+    const timer = setTimeout(() => act({ type: 'timeout', stepId }), waitSeconds * 1000)
+    return () => clearTimeout(timer)
+  }, [scenario.id, session.stepId, waitSeconds])
+
+  function talk() {
+    if (voice.listening) {
+      voice.cancel()
+      voice.clear()
+      return
+    }
+    stopSpeaking()
+    voice.start((text) => actFromPhone({ type: 'command', text, source: 'voice' }))
+  }
+
+  function changeVoice(on: boolean) {
+    setVoiceOn(on)
+    voice.cancel()
+    voice.clear()
+  }
 
   function actFromPhone(action: Action) {
+    if (action.type !== 'command' || action.source !== 'voice') voice.clear()
     act(action)
     // Follow a button to a new screen. Adjusting a value keeps focus on the button just used.
     if (action.type === 'choose' && step.choices[action.index]?.to !== session.stepId) {
@@ -78,12 +189,13 @@ export function App() {
     }
   }
 
-  function restart(next: Scenario, saved = user.preferences) {
-    setFlow((current) => start(next, current.session.utterance.id + 1, saved))
+  function restart(next: Scenario, latest = data) {
+    setFlow((current) => start(next, current.session.utterance.id + 1, latest))
   }
 
   function reset() {
-    restart(scenario, defaultUser().preferences)
+    changeVoice(false)
+    restart(scenario, dataOf(defaultUser()))
     resetUser().then(
       (fresh) => {
         setUser(fresh)
@@ -111,11 +223,13 @@ export function App() {
         <PhoneScreen
           step={step}
           stepId={session.stepId}
+          atStart={session.stepId === scenario.start}
           utterance={session.utterance}
           preferences={active}
           speechOn={speechOn}
           focusToken={focusToken}
           onAction={actFromPhone}
+          voice={voiceOn ? { listening: voice.listening, status: voice.status, onTalk: talk } : undefined}
         />
         <PresenterPanel
           scenarios={scenarios}
@@ -128,8 +242,17 @@ export function App() {
           onSpeechChange={setSpeechOn}
           onAction={act}
           onReset={reset}
+          samples={samples}
         />
-        <AssumptionsPanel step={step} />
+        <div className="side">
+          <AssumptionsPanel step={step} />
+          <SensorPanel
+            report={sensors}
+            onReport={(patch) => setSensors((current) => ({ ...current, ...patch }))}
+            voiceOn={voiceOn}
+            onVoiceChange={changeVoice}
+          />
+        </div>
       </main>
     </>
   )

@@ -79,13 +79,67 @@ The main entrance is on floor 0. Room 40 is on floor 0, Room 140 on floor 1, and
 
 | Case | How to show it |
 |------|----------------|
-| Slide path | **Settings**, **Change settings**, **Louder**, **Fewer repeats**, **Preview changes**, **Save changes** |
+| Slide path | **Settings**, **Change settings**, **Louder**, **Fewer repeats**, **Preview**, **Save changes** |
 | Cancel | Cancel before saving; the previous settings remain |
 | Not understood | Type an unknown word while adjusting |
 | Caretaker helps | Use the caretaker event; the user still has to approve |
 | Save fails | Preview, stop the server, then choose **Save changes** |
 
 Help requests are simulated. Nothing is sent, and the contacts are fictional. At 150 percent text on a short window, you may need to scroll the message area on the phone.
+
+## WRS demonstration tests
+
+Choose a test under **Phase II WRS tests** in the scenario list. The controls panel shows the WRS scenario, the expected result, and how to run it.
+
+| Test | Checks | How it is verified |
+|------|--------|--------------------|
+| T01 | Floor 1 to floor 2 by elevator | Automated tests |
+| T02 | Obstacle warning, and camera unavailable | Automated tests |
+| T03 | Directions pause when location is lost | Automated tests |
+| T04 | Saved route while offline, and its limits | Automated tests |
+| T05 | Cancelling a possible-fall alert sends nothing | Automated tests |
+| T06 | No false delivery message while offline | Automated tests |
+| T07 | Screen reader use | Manual, reported passed: [checklist](docs/T07-screen-reader-check.md) |
+| T08 | No records while routine tracking is off | Automated tests, including the server |
+
+Sensors, falls, network loss, and the saved map are all simulated. T05 uses a real countdown.
+
+## Other requirement features
+
+| Feature | How to show it |
+|---------|----------------|
+| Routine suggestions (FR-8) | Choose **Routine suggestions** under **More requirement demos** |
+| Floor-route preference (FR-6) | In settings, open **More settings**, choose **Floor route**, preview, and save. Then plan a trip to Room 140 or 240 |
+| Motion sensing unavailable (FR-10) | In T02 or T05, use a motion sensor event at the start |
+| Spoken reminder (NFR-5) | With standard repeats, wait 10 seconds on a walking step that has no turn |
+| Help while walking (NFR-6) | Choose **Get help** on a walking step |
+| Safety notice (NFR-12) | Open the notice on a starting screen, or type **safety notice** on any screen |
+| Response times (NFR-13) | Open **Response times (test harness)** in Simulation controls; see [measured results](docs/NFR-13-latency.md) |
+
+See [requirement coverage](docs/requirements-coverage.md) for every requirement, its status, and its limits.
+
+## This computer's sensors and voice input
+
+The **This computer's sensors** panel shows real information about the computer running the demo. It is separate from the simulation.
+
+| Item | What you can do | What it does not do |
+|------|-----------------|---------------------|
+| Camera | See a live preview and its status | Detect obstacles |
+| Microphone | See a moving sound level and its status | Record anything |
+| Motion sensor | Check whether motion readings arrive | Detect falls. Many computers report no motion data. On the team lead's Dell XPS 9315, Windows reports no accelerometer, gyroscope, or orientation sensor, so **no motion data** is the expected result there |
+| Network | See the browser's online or offline status | Prove that the internet is reachable |
+
+Nothing is checked until you ask. Type **sensor status** on the phone to hear the results.
+
+### Voice input
+
+1. Select **Allow voice input**. A **Talk** button appears beside **Say**.
+2. Select **Talk**, allow microphone access if asked, and say a choice, such as **Main entrance**.
+3. The phone shows what it heard.
+
+To send a help request or delete history by voice, say the command **twice**. A button press or typed command acts at once.
+
+Voice input uses the browser's speech recognition. It may send your audio to an online service and need the internet. Typing and buttons work without it.
 
 ## Layout
 
@@ -94,5 +148,6 @@ Help requests are simulated. Nothing is sent, and the contacts are fictional. At
 | `src/engine` | Moves a scenario from step to step |
 | `src/data` | Scenarios, assumptions, vibration patterns, and the test user |
 | `src/components` | The phone and the two side panels |
-| `server` | Local backend that saves the test user's preferences in `data/user.json` |
-| `tests` | Engine and backend tests |
+| `server` | Local backend that saves the test user's preferences and routine history in `data/user.json` |
+| `tests` | Engine, scenario, WRS test, and backend tests |
+| `docs` | Requirement coverage, response-time results, and the T07 checklist |

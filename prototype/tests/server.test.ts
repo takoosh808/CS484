@@ -63,3 +63,67 @@ describe('test user API', () => {
     expect(await getUser()).toEqual(defaultUser())
   })
 })
+
+describe('routine history (WRS FR-14 and test T08)', () => {
+  const record = (destination: unknown) =>
+    fetch(`${base}/api/user/trips`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ destination }),
+    })
+
+  it('records nothing while tracking is off, even when asked to', async () => {
+    const answer = await (await record('Room 40')).json()
+    expect(answer.recorded).toBe(false)
+    expect((await getUser()).trips).toEqual([])
+  })
+
+  it('records while on, and adds nothing after tracking is turned off', async () => {
+    await put({ trackRoutines: true })
+    expect((await (await record('Room 40')).json()).recorded).toBe(true)
+    await put({ trackRoutines: false })
+    await record('Room 140')
+    expect((await getUser()).trips.map((t: { destination: string }) => t.destination)).toEqual(['Room 40'])
+  })
+
+  it('deletes the history on request', async () => {
+    await put({ trackRoutines: true })
+    await record('Room 40')
+    await fetch(`${base}/api/user/trips`, { method: 'DELETE' })
+    expect((await getUser()).trips).toEqual([])
+  })
+
+  it.each([[''], [42], ['x'.repeat(41)], [undefined]])('rejects the destination %j', async (destination) => {
+    await put({ trackRoutines: true })
+    expect((await record(destination)).status).toBe(400)
+    expect((await getUser()).trips).toEqual([])
+  })
+})
+
+describe('imported schedule (WRS FR-8)', () => {
+  const importIt = (entries: unknown) =>
+    fetch(`${base}/api/user/schedule`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entries }),
+    })
+
+  it('is not saved while tracking is off', async () => {
+    expect((await (await importIt(['Room 40'])).json()).imported).toBe(false)
+    expect((await getUser()).schedule).toEqual([])
+  })
+
+  it('is saved with tracking on and removed with the history', async () => {
+    await put({ trackRoutines: true })
+    await importIt(['Room 140', 'Room 240'])
+    expect((await getUser()).schedule).toEqual(['Room 140', 'Room 240'])
+    await fetch(`${base}/api/user/trips`, { method: 'DELETE' })
+    expect((await getUser()).schedule).toEqual([])
+  })
+
+  it.each([[[]], ['Room 40'], [[42]], [Array(11).fill('Room 40')]])('rejects %j', async (entries) => {
+    await put({ trackRoutines: true })
+    expect((await importIt(entries)).status).toBe(400)
+    expect((await getUser()).schedule).toEqual([])
+  })
+})
